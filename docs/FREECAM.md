@@ -23,12 +23,15 @@ session.
 
 ## What is sent
 
-1. A candidate position is chosen around the player: columns `y+2..y+4` and `y-2` with horizontal offsets
-   `0, ±1`, at most 4 blocks away, only where `compensatedWorld` says the block is air, the chunk is
-   loaded and `y` is inside `(minHeight, maxHeight - 1)`. No spot or an open container → the probe is
-   skipped.
+1. A hidden probe position is chosen: `probe-distance` (default 16, clamped to 8..64) blocks away
+   horizontally from the player, at `minHeight + 2` (the bottom of the world). The direction is tried in
+   order (`+X, -X, +Z, -Z, diagonals`) until a loaded chunk is found; worlds shorter than 8 blocks or
+   an open container skip the probe. The probe is packet-only: no block is ever changed on the server
+   and no barrier or other real block is placed, so the player can never see the sign or be hurt by it.
 2. `BLOCK_CHANGE` (oak sign), `BLOCK_ENTITY_DATA` (sign NBT with the translation component) and
-   `OPEN_SIGN_EDITOR` are sent to that client only.
+   `OPEN_SIGN_EDITOR` are sent to that client only. Because the spot is one chunk or more away and at
+   the bottom of the world, it stays outside the player's field of view while remaining inside the
+   chunks the client keeps loaded.
 3. After `close-gui-ticks` (default 10): `CLOSE_WINDOW(0)` and a `BLOCK_CHANGE` that restores the real
    state from `compensatedWorld`.
 4. The client's `UPDATE_SIGN` at the pending position is consumed and cancelled (it must not reach the
@@ -63,13 +66,14 @@ without a flag. The check never kicks.
 
 | Key | Default | Meaning |
 |---|---|---|
-| `Freecam.enabled` | `true` | Master switch |
+| `Freecam.enabled` | `false` | Master switch (off by default) |
 | `Freecam.delay-ticks` | `20` | Delay after the trigger before the first probe |
 | `Freecam.close-gui-ticks` | `10` | How long the fake editor stays open |
 | `Freecam.repeat-delay-ticks` | `40` | Delay before a retry after noise or a timeout |
 | `Freecam.timeout-ticks` | `30` | Ticks to wait for `UPDATE_SIGN` after closing the editor |
 | `Freecam.fallback-text` | `fullb` | Text a client without the key returns |
 | `Freecam.noise-tolerance` | `2` | Maximum Levenshtein distance treated as noise |
+| `Freecam.probe-distance` | `16` | Horizontal distance (blocks) to the hidden probe; keep within the client's loaded chunks |
 | `Freecam.min-client-version` | `"1.13"` | Older clients are not probed |
 | `Freecam.probes` | Freecam + 3 Meteor keys | Probe list (see below) |
 
@@ -106,6 +110,10 @@ Punishment group (`punishments/en.yml`): alerts and log entries at `1:0`, webhoo
   of the configured keys without the mod being installed.
 * **Open containers.** A probe is skipped while a container is open and the queue continues with the next
   probe, so a player who keeps a chest open delays detection.
+* **Probe distance and client render distance.** The fake sign must sit in a chunk the client has
+  loaded for the sign data to reach the editor. The default of 16 blocks (one chunk) works with any
+  render distance of 2 chunks or more; raising `probe-distance` beyond 32 can make the probe miss on
+  clients with a very low render distance.
 * **`sendPacketSilently`.** Other plugins that watch outgoing `BLOCK_CHANGE`/`OPEN_SIGN_EDITOR` do not see
   the probe packets, and AntiCheat's own `compensatedWorld` stays consistent by design.
 * **Alert before the first flag.** `notify-threshold` calls `alert(...)`, which the punishment manager

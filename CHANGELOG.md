@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+* `Freecam` is disabled by default (`Freecam.enabled: false` in the bundled config and in code), so
+  existing setups that never configured the section stay inactive until the admin opts in.
+* The Freecam probe no longer places its fake sign next to the player: it now targets a hidden spot
+  `probe-distance` (default 16) blocks away horizontally at the bottom of the world (`minHeight + 2`).
+  The probe remains packet-only — no real block, sign or barrier is ever written to the world.
+* New `Freecam.probe-distance` setting (clamped to 8..64).
+
 ## 0.1.0
 
 First release as **AntiCheat**, built on GrimAC 2.0 (base version 2.3.75). The jar keeps the upstream

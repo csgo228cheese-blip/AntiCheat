@@ -46,10 +46,17 @@ public class Freecam extends Check implements PacketReceiveListener {
 
     private static final double UNCONFIRMED_SCORE_FACTOR = 0.4;
     private static final int EXPECTED_MATCH_TOLERANCE = 1;
-    private static final int MAX_PROBE_DISTANCE_SQUARED = 16;
     private static final String DEFAULT_FALLBACK_TEXT = "fullb";
     private static final String DEFAULT_MIN_CLIENT_VERSION = "1.13";
-    private static final int[][] PROBE_OFFSETS = buildProbeOffsets();
+    private static final int DEFAULT_PROBE_DISTANCE = 16;
+    private static final int MIN_PROBE_DISTANCE = 8;
+    private static final int MAX_PROBE_DISTANCE = 64;
+    private static final int MIN_WORLD_HEIGHT = 8;
+    // Directions tried in order for the hidden probe position; the probe sits at the bottom of the
+    // world, one chunk or more away from the player, so it is never in their field of view.
+    private static final int[][] PROBE_DIRECTIONS = {
+            {1, 0}, {-1, 0}, {0, 1}, {0, -1}, {1, 1}, {-1, -1}, {1, -1}, {-1, 1}
+    };
 
     private volatile Settings settings;
 
@@ -67,7 +74,7 @@ public class Freecam extends Check implements PacketReceiveListener {
 
     @Override
     public void onReload(@NotNull ConfigManager config) {
-        boolean enabled = config.getBooleanElse("Freecam.enabled", true);
+        boolean enabled = config.getBooleanElse("Freecam.enabled", false);
         int delayTicks = Math.max(0, config.getIntElse("Freecam.delay-ticks", 20));
         int closeGuiTicks = Math.max(1, config.getIntElse("Freecam.close-gui-ticks", 10));
         int repeatDelayTicks = Math.max(1, config.getIntElse("Freecam.repeat-delay-ticks", 40));
@@ -77,13 +84,15 @@ public class Freecam extends Check implements PacketReceiveListener {
             fallbackText = DEFAULT_FALLBACK_TEXT;
         }
         int noiseTolerance = Math.max(0, config.getIntElse("Freecam.noise-tolerance", 2));
+        int probeDistance = Math.max(MIN_PROBE_DISTANCE,
+                Math.min(MAX_PROBE_DISTANCE, config.getIntElse("Freecam.probe-distance", DEFAULT_PROBE_DISTANCE)));
         String minClientVersion = config.getStringElse("Freecam.min-client-version", DEFAULT_MIN_CLIENT_VERSION);
         if (minClientVersion == null || minClientVersion.isBlank() || parseVersionParts(minClientVersion) == null) {
             minClientVersion = DEFAULT_MIN_CLIENT_VERSION;
         }
         List<FreecamProbe> probes = readProbes(config);
         this.settings = new Settings(enabled, delayTicks, closeGuiTicks, repeatDelayTicks, timeoutTicks,
-                fallbackText, noiseTolerance, minClientVersion.trim(), probes);
+                fallbackText, noiseTolerance, probeDistance, minClientVersion.trim(), probes);
     }
 
     @Override
@@ -136,7 +145,8 @@ public class Freecam extends Check implements PacketReceiveListener {
             return;
         }
         Vector3i position = findProbePosition(player.compensatedWorld,
-                (int) Math.floor(player.x), (int) Math.floor(player.y), (int) Math.floor(player.z));
+                (int) Math.floor(player.x), (int) Math.floor(player.y), (int) Math.floor(player.z),
+                current.probeDistance());
         if (position == null) {
             schedule(gapMs, this::sendNextProbe);
             return;
@@ -618,46 +628,32 @@ public class Freecam extends Check implements PacketReceiveListener {
         return null;
     }
 
-    static Vector3i findProbePosition(CompensatedWorld world, int playerX, int playerY, int playerZ) {
+    /**
+     * Picks a hidden probe position: {@code distance} blocks away horizontally (one chunk or more,
+     * still within the chunks the client has loaded) and close to the bottom of the world. The
+     * client-only fake sign is placed there so it is never in the player's field of view, and the
+     * block is restored right after the editor closes.
+     */
+    static Vector3i findProbePosition(CompensatedWorld world, int playerX, int playerY, int playerZ, int distance) {
         if (world == null) {
             return null;
         }
         int minY = world.getMinHeight();
         int maxY = world.getMaxHeight();
-        for (int[] offset : PROBE_OFFSETS) {
-            int x = playerX + offset[0];
-            int y = playerY + offset[1];
-            int z = playerZ + offset[2];
-            if (y <= minY || y >= maxY - 1) {
-                continue;
-            }
+        if (maxY - minY < MIN_WORLD_HEIGHT) {
+            return null;
+        }
+        int y = minY + 2;
+        int offset = Math.max(MIN_PROBE_DISTANCE, Math.min(MAX_PROBE_DISTANCE, distance));
+        for (int[] direction : PROBE_DIRECTIONS) {
+            int x = playerX + direction[0] * offset;
+            int z = playerZ + direction[1] * offset;
             if (!world.isChunkLoaded(x >> 4, z >> 4)) {
-                continue;
-            }
-            WrappedBlockState state = world.getBlock(x, y, z);
-            if (state == null || !state.getType().isAir()) {
                 continue;
             }
             return new Vector3i(x, y, z);
         }
         return null;
-    }
-
-    private static int[][] buildProbeOffsets() {
-        int[] verticalOffsets = {2, 3, 4, -2};
-        int[][] horizontalOffsets = {{0, 0}, {1, 0}, {-1, 0}, {0, 1}, {0, -1}, {1, 1}, {1, -1}, {-1, 1}, {-1, -1}};
-        List<int[]> offsets = new ArrayList<>();
-        for (int dy : verticalOffsets) {
-            for (int[] horizontal : horizontalOffsets) {
-                int dx = horizontal[0];
-                int dz = horizontal[1];
-                if (dx * dx + dy * dy + dz * dz > MAX_PROBE_DISTANCE_SQUARED) {
-                    continue;
-                }
-                offsets.add(new int[]{dx, dy, dz});
-            }
-        }
-        return offsets.toArray(new int[0][]);
     }
 
     static boolean meetsMinClientVersion(ClientVersion clientVersion, String minVersion) {
@@ -741,7 +737,8 @@ public class Freecam extends Check implements PacketReceiveListener {
     }
 
     record Settings(boolean enabled, int delayTicks, int closeGuiTicks, int repeatDelayTicks, int timeoutTicks,
-                    String fallbackText, int noiseTolerance, String minClientVersion, List<FreecamProbe> probes) {
+                    String fallbackText, int noiseTolerance, int probeDistance, String minClientVersion,
+                    List<FreecamProbe> probes) {
         Settings {
             probes = List.copyOf(probes);
         }

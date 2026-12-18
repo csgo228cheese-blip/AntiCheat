@@ -245,3 +245,75 @@ update-permission-ticks: -1
 
 config-flavor: V2
 config-version: 11
+
+Freecam:
+    # Master switch for the probe. Off by default: the probe opens a fake sign editor a few
+    # seconds after join, so enable it only after you are happy with the detection quality.
+    enabled: false
+    # Ticks after the first movement/PLAYER_LOADED packet before the first probe.
+    delay-ticks: 20
+    # Ticks to keep the fake sign editor open before closing it.
+    close-gui-ticks: 10
+    # Ticks to wait before retrying a probe after keyboard noise or a timeout.
+    repeat-delay-ticks: 40
+    # Ticks without UPDATE_SIGN after closing the editor before the probe times out.
+    timeout-ticks: 30
+    # Text returned by clients that do not know the translation key.
+    fallback-text: "fullb"
+    # Maximum Levenshtein distance from fallback-text treated as keyboard noise.
+    noise-tolerance: 2
+    # Horizontal distance in blocks between the player and the hidden probe. The fake sign sits at
+    # the bottom of the world, so it is never in the player's view; keep this inside the chunks the
+    # client has loaded (16 = one chunk; values above 32 fail on clients with a low render distance).
+    probe-distance: 16
+    # Clients older than this version are not probed. Quote versions whose minor is two digits
+    # (for example "1.20"): unquoted YAML would read that as the number 1.2.
+    min-client-version: "1.13"
+    # Translation-key probes. If this list is removed, built-in defaults are used:
+    # Freecam (key.freecam.toggle, 100/100) and three Meteor probes (20 each, threshold 60).
+    # mode: non-fallback -> any resolved answer counts; expected -> only fuzzy match against expected counts.
+    # auto-punish: false -> reaching threshold only alerts staff, never flags/punishes.
+    probes:
+        - name: "Freecam"
+          key: "key.freecam.toggle"
+          group: "Freecam"
+          mode: "non-fallback"
+          score: 100
+          threshold: 100
+          notify-threshold: 100
+          auto-punish: true
+          expected:
+              - "Toggle Freecam"
+              - "Toggle Free Cam"
+              - "Freecam"
+              - "Free Cam"
+        - name: "Meteor GUI"
+          key: "key.meteor-client.open-gui"
+          group: "Meteor"
+          mode: "non-fallback"
+          score: 20
+          threshold: 60
+          notify-threshold: 20
+          auto-punish: true
+          expected:
+              - "Open GUI"
+        - name: "Meteor Commands"
+          key: "key.meteor-client.open-commands"
+          group: "Meteor"
+          mode: "non-fallback"
+          score: 20
+          threshold: 60
+          notify-threshold: 20
+          auto-punish: true
+          expected:
+              - "Open Commands"
+        - name: "Meteor Category"
+          key: "key.category.meteor-client.meteor-client"
+          group: "Meteor"
+          mode: "non-fallback"
+          score: 20
+          threshold: 60
+          notify-threshold: 20
+          auto-punish: true
+          expected:
+              - "Meteor Client"

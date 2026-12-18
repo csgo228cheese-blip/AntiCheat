@@ -118,6 +118,12 @@ class FreecamTest {
         return config;
     }
 
+    private static ConfigManager enabledConfig() {
+        ConfigManager config = defaultConfig();
+        when(config.getBooleanElse(eq("Freecam.enabled"), anyBoolean())).thenReturn(true);
+        return config;
+    }
+
     private Freecam newCheck(ConfigManager config) throws ReflectiveOperationException {
         Field field = BaseConfigManager.class.getDeclaredField("config");
         field.setAccessible(true);
@@ -295,40 +301,38 @@ class FreecamTest {
     }
 
     @Test
-    void positionFinderChoosesFirstAirCandidate() {
-        WrappedBlockState stone = WrappedBlockState.getDefaultState(CLIENT, StateTypes.STONE);
-        when(world.getBlock(anyInt(), anyInt(), anyInt())).thenReturn(stone);
-        when(world.getBlock(0, 66, 0)).thenReturn(air);
+    void positionFinderPlacesProbeFarBelowAndAwayFromPlayer() {
+        Vector3i position = Freecam.findProbePosition(world, 0, 64, 0, 16);
 
-        Vector3i position = Freecam.findProbePosition(world, 0, 64, 0);
-
-        assertEquals(new Vector3i(0, 66, 0), position);
+        assertNotNull(position);
+        assertEquals(-64 + 2, position.y);
+        assertEquals(16, Math.abs(position.x) + Math.abs(position.z));
     }
 
     @Test
-    void positionFinderSkipsNonAirAndUnloadedCandidates() {
-        WrappedBlockState stone = WrappedBlockState.getDefaultState(CLIENT, StateTypes.STONE);
-        when(world.getBlock(anyInt(), anyInt(), anyInt())).thenReturn(air);
-        when(world.isChunkLoaded(0, 0)).thenReturn(false);
-        when(world.isChunkLoaded(1, 0)).thenReturn(true);
+    void positionFinderSkipsUnloadedChunksAndTriesOtherDirections() {
+        when(world.isChunkLoaded(1, 0)).thenReturn(false);
+        when(world.isChunkLoaded(-1, 0)).thenReturn(true);
 
-        // Player at x=15: offsets -1/0 stay in unloaded chunk 0; offset +1 enters chunk 1.
-        Vector3i position = Freecam.findProbePosition(world, 15, 64, 0);
-        assertEquals(new Vector3i(16, 66, 0), position);
+        Vector3i position = Freecam.findProbePosition(world, 0, 64, 0, 16);
+        assertEquals(new Vector3i(-16, -62, 0), position);
 
-        when(world.isChunkLoaded(anyInt(), anyInt())).thenReturn(true);
-        when(world.getBlock(anyInt(), anyInt(), anyInt())).thenReturn(stone);
-        assertNull(Freecam.findProbePosition(world, 15, 64, 0));
+        when(world.isChunkLoaded(anyInt(), anyInt())).thenReturn(false);
+        assertNull(Freecam.findProbePosition(world, 0, 64, 0, 16));
     }
 
     @Test
-    void positionFinderRejectsWorldHeightEdges() {
+    void positionFinderRejectsWorldsTooShortForHiddenProbe() {
         when(world.getMinHeight()).thenReturn(0);
         when(world.getMaxHeight()).thenReturn(3);
-        when(world.getBlock(anyInt(), anyInt(), anyInt())).thenReturn(air);
 
-        // y+2 = 2 equals maxHeight - 1 and y-2 is below minHeight.
-        assertNull(Freecam.findProbePosition(world, 0, 0, 0));
+        assertNull(Freecam.findProbePosition(world, 0, 0, 0, 16));
+    }
+
+    @Test
+    void probeDistanceIsClampedToConfiguredBounds() {
+        assertEquals(new Vector3i(8, -62, 0), Freecam.findProbePosition(world, 0, 64, 0, 1));
+        assertEquals(new Vector3i(64, -62, 0), Freecam.findProbePosition(world, 0, 64, 0, 999));
     }
 
     @Test
@@ -460,7 +464,7 @@ class FreecamTest {
 
     @Test
     void fallbackNoiseRetriesOnceThenMovesToNextProbe() throws ReflectiveOperationException {
-        Freecam check = newSpyCheck(defaultConfig());
+        Freecam check = newSpyCheck(enabledConfig());
         VirtualScheduler scheduler = new VirtualScheduler();
 
         check.onPacketReceive(playerLoadedEvent());
@@ -470,17 +474,17 @@ class FreecamTest {
         assertEquals(3, packets.size());
         assertTrue(packets.get(0) instanceof WrapperPlayServerBlockChange);
         WrapperPlayServerBlockChange fakeSignChange = (WrapperPlayServerBlockChange) packets.get(0);
-        assertEquals(new Vector3i(0, 66, 0), fakeSignChange.getBlockPosition());
+        assertEquals(new Vector3i(16, -62, 0), fakeSignChange.getBlockPosition());
         assertEquals(StateTypes.OAK_SIGN, fakeSignChange.getBlockState().getType());
         WrapperPlayServerBlockEntityData entityData = (WrapperPlayServerBlockEntityData) packets.get(1);
         assertEquals(BlockEntityTypes.SIGN, entityData.getBlockEntityType());
-        assertEquals(new Vector3i(0, 66, 0), entityData.getPosition());
+        assertEquals(new Vector3i(16, -62, 0), entityData.getPosition());
         NBTCompound frontText = entityData.getNBT().getCompoundTagOrThrow("front_text");
         NBTList<NBTString> messages = frontText.getStringListTagOrThrow("messages");
         assertTrue(messages.getTag(0).getValue().contains("key.freecam.toggle"));
         assertTrue(messages.getTag(0).getValue().contains("\"fallback\":\"fullb\""));
         WrapperPlayServerOpenSignEditor openEditor = (WrapperPlayServerOpenSignEditor) packets.get(2);
-        assertEquals(new Vector3i(0, 66, 0), openEditor.getPosition());
+        assertEquals(new Vector3i(16, -62, 0), openEditor.getPosition());
         assertTrue(openEditor.isFrontText());
 
         scheduler.advanceTo(1500);
@@ -489,7 +493,7 @@ class FreecamTest {
         WrapperPlayServerCloseWindow closeWindow = (WrapperPlayServerCloseWindow) packets.get(3);
         assertEquals(0, closeWindow.getWindowId());
         WrapperPlayServerBlockChange restore = (WrapperPlayServerBlockChange) packets.get(4);
-        assertEquals(new Vector3i(0, 66, 0), restore.getBlockPosition());
+        assertEquals(new Vector3i(16, -62, 0), restore.getBlockPosition());
         assertEquals(air.getType(), restore.getBlockState().getType());
 
         PendingProbe firstPending = check.pendingProbe();
@@ -523,7 +527,7 @@ class FreecamTest {
 
     @Test
     void timeoutRestoresBlockAndRetriesOnce() throws ReflectiveOperationException {
-        Freecam check = newSpyCheck(defaultConfig());
+        Freecam check = newSpyCheck(enabledConfig());
         VirtualScheduler scheduler = new VirtualScheduler();
 
         check.onPacketReceive(playerLoadedEvent());
@@ -560,6 +564,15 @@ class FreecamTest {
     }
 
     @Test
+    void probeIsDisabledByDefault() throws ReflectiveOperationException {
+        Freecam check = newSpyCheck(defaultConfig());
+
+        check.onPacketReceive(playerLoadedEvent());
+
+        verify(player, never()).runNettyTaskInMs(any(), anyInt());
+    }
+
+    @Test
     void triggerSkipsDisabledOldClientsAndInventoryOpen() throws ReflectiveOperationException {
         ConfigManager disabledConfig = defaultConfig();
         when(disabledConfig.getBooleanElse(eq("Freecam.enabled"), anyBoolean())).thenReturn(false);
@@ -567,7 +580,7 @@ class FreecamTest {
         disabled.onPacketReceive(playerLoadedEvent());
         verify(player, never()).runNettyTaskInMs(any(), anyInt());
 
-        ConfigManager minVersionConfig = defaultConfig();
+        ConfigManager minVersionConfig = enabledConfig();
         when(minVersionConfig.getStringElse(eq("Freecam.min-client-version"), anyString())).thenReturn("1.20");
         when(player.getClientVersion()).thenReturn(ClientVersion.V_1_19_4);
         Freecam oldClient = newSpyCheck(minVersionConfig);
@@ -576,7 +589,7 @@ class FreecamTest {
 
         when(player.getClientVersion()).thenReturn(CLIENT);
         player.hasInventoryOpen = true;
-        Freecam inventoryOpen = newSpyCheck(defaultConfig());
+        Freecam inventoryOpen = newSpyCheck(enabledConfig());
         VirtualScheduler scheduler = new VirtualScheduler();
         inventoryOpen.onPacketReceive(playerLoadedEvent());
         scheduler.advanceTo(100000);
@@ -586,7 +599,7 @@ class FreecamTest {
 
     @Test
     void triggerIsSentOnlyOncePerSession() throws ReflectiveOperationException {
-        Freecam check = newSpyCheck(defaultConfig());
+        Freecam check = newSpyCheck(enabledConfig());
         VirtualScheduler scheduler = new VirtualScheduler();
 
         check.onPacketReceive(playerLoadedEvent());
