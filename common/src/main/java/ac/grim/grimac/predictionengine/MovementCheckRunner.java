@@ -119,7 +119,7 @@ public class MovementCheckRunner extends GrimProcessor {
         // In version 1.21.2+, the new teleport system can modify the player's velocity
         // even while the player is in a vehicle
         //
-        // However, for some reason, this behaviour does not work correctly in Grim
+        // However, for some reason, this behaviour does not work correctly in AntiCheat
         // to work around this, we remove the velocity data from the teleport packet
         // in PacketServerTeleport#onPacketSend
         if (!player.inVehicle()) {

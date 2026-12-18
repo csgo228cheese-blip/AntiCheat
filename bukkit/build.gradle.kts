@@ -115,13 +115,21 @@ dependencies {
 
     implementation(project(":common"))
     shadow(project(":common"))
+
+    testImplementation("org.junit.jupiter:junit-jupiter:5.11.4")
+    testRuntimeOnly("org.junit.platform:junit-platform-launcher")
+}
+
+tasks.test {
+    useJUnitPlatform()
 }
 
 bukkit {
-    name = "GrimAC"
-    author = "GrimAC"
+    name = "AntiCheat"
+    authors = listOf("ServerDev")
     main = "ac.grim.grimac.platform.bukkit.GrimACBukkitLoaderPlugin"
-    website = "https://grim.ac/"
+    website = "https://github.com/csgo228cheese-blip/AntiCheat"
+    description = "AntiCheat — a GrimAC fork maintained by ServerDev. GPLv3."
     apiVersion = "1.13"
     foliaSupported = true
 

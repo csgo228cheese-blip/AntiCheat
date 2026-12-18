@@ -27,7 +27,7 @@ abstract class FabricIntermediaryServerPlayerMixin extends Player {
     }
 
     // Minecraft builds a new ServerPlayer on respawn (death, or leaving the End) and copies the old one into it here.
-    // Point Grim's cached platform player at the new one, or it keeps reading the removed player's inventory and world.
+    // Point AntiCheat's cached platform player at the new one, or it keeps reading the removed player's inventory and world.
     // Not named with the grim$ prefix: that prefix is the soft-implemented handle interface.
     @Inject(method = "restoreFrom", at = @At("TAIL"))
     private void grimac$rebindPlatformPlayer(ServerPlayer oldPlayer, boolean keepEverything, CallbackInfo ci) {

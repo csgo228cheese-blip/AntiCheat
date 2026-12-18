@@ -2,8 +2,9 @@
 
 ## Supported Versions
 
-Vulnerability must be reproducible on the latest grim commit.
+A vulnerability must be reproducible on the latest AntiCheat build.
 
 ## Reporting a Vulnerability
 
-If there's a major bypass that would affect gameplay if reported publicly then join Grim's discord [here](https://discord.com/invite/kqQAhTmkUF) and reach out to staff.
+If a bypass would affect gameplay when reported publicly, report it privately through GitHub Security
+Advisories: <https://github.com/csgo228cheese-blip/AntiCheat/security/advisories/new>.

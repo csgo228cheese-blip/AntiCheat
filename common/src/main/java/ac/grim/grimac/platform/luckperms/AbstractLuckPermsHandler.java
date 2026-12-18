@@ -132,7 +132,7 @@ public abstract class AbstractLuckPermsHandler implements StoppableInitable {
     private boolean inheritedGroupMayAffectGrimPermissions(InheritanceNode node) {
         if (luckPerms == null) return true;
         Group group = luckPerms.getGroupManager().getGroup(node.getGroupName());
-        // Refresh if the inherited group was deleted, or if that group can grant Grim permissions.
+        // Refresh if the inherited group was deleted, or if that group can grant AntiCheat permissions.
         return group == null || holderHasGrimPermission(group, new LinkedHashSet<>());
     }
 

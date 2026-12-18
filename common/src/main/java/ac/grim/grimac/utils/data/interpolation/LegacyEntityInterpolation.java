@@ -22,7 +22,7 @@ public final class LegacyEntityInterpolation implements EntityInterpolation {
      * Rotation the current interpolation is heading towards, mirroring vanilla
      * {@code InterpolationHandler}'s target yRot/xRot. Only used to decide whether an
      * incoming packet restates the running interpolation; the hitbox itself is
-     * position-only. Grim convention: xRot is yaw, yRot is pitch.
+     * position-only. AntiCheat convention: xRot is yaw, yRot is pitch.
      */
     private float interpolationTargetXRot, interpolationTargetYRot;
 

@@ -12,13 +12,12 @@ public class CommonGrimArguments {
             .build();
 
     public final static SystemArgument<Boolean> KICK_ON_TRANSACTION_ERRORS = FACTORY.create(string("KickOnTransactionTaskErrors", true));
-    public final static SystemArgument<String> API_URL = FACTORY.create(string("APIUrl", "https://api.grim.ac/v1/server/"));
     public final static SystemArgument<String> PASTE_URL = FACTORY.create(string("PasteUrl", "https://paste.grim.ac/"));
     public final static SystemArgument<Platform> PLATFORM_OVERRIDE = FACTORY.create(platform("PlatformOverride"));
     public final static SystemArgument<Integer> URL_TIMEOUT = FACTORY.create(range("UrlTimeout", 10000, 1000, 60000));
 
     /**
-     * Enables "Fast Bypass" mode for chat messages sent by GrimAC.
+     * Enables "Fast Bypass" mode for chat messages sent by AntiCheat.
      * <p>
      * <b>BENEFIT:</b> Messages are sent directly as packets, significantly improving
      * performance and reducing server overhead especially when lots of alerts are being sent.

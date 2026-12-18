@@ -12,6 +12,7 @@ import ac.grim.grimac.internal.storage.backend.postgres.PostgresBackendProvider;
 import ac.grim.grimac.internal.storage.backend.redis.RedisBackendProvider;
 import ac.grim.grimac.internal.storage.backend.sqlite.SqliteBackendProvider;
 import ac.grim.grimac.manager.AlertManagerImpl;
+import ac.grim.grimac.manager.ExternalCheckManager;
 import ac.grim.grimac.manager.DiscordManager;
 import ac.grim.grimac.manager.InitManager;
 import ac.grim.grimac.manager.ServerStall;
@@ -51,6 +52,7 @@ public final class GrimAPI {
     private final ServerStall serverStall;
     private final GrimExtensionManager extensionManager;
     private final EventBus eventBus;
+    private final ExternalCheckManager externalCheckManager;
     private final GrimExternalAPI externalAPI;
     private DataStoreLifecycle dataStoreLifecycle;
     private final BackendRegistry backendRegistry = buildBackendRegistry();
@@ -68,6 +70,7 @@ public final class GrimAPI {
         this.serverStall = new ServerStall();
         this.extensionManager = new GrimExtensionManager();
         this.eventBus = new OptimizedEventBus(extensionManager);
+        this.externalCheckManager = new ExternalCheckManager();
         this.externalAPI = new GrimExternalAPI(this);
     }
 

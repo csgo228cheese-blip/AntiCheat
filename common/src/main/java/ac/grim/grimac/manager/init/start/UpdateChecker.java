@@ -11,7 +11,7 @@ public class UpdateChecker implements StartableInitable {
             GrimAPI.INSTANCE.getScheduler().getGlobalRegionScheduler().run(GrimAPI.INSTANCE.getGrimPlugin(), () -> {
                 Sender console = GrimAPI.INSTANCE.getPlatformServer().getConsoleSender();
                 if (console != null) {
-                    GrimVersion.checkForUpdatesAsync(console);
+                    GrimVersion.checkForUpdatesAsync(console, false);
                 }
             });
         }

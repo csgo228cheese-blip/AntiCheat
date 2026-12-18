@@ -117,9 +117,9 @@ public class DiscordManager implements StartableInitable, ReloadableInitable {
             // mainly for just for allowing more customization
             embedImageUrl = validatedConfigURL("embed-image-url", null);
             embedThumbnailUrl = validatedConfigURL("embed-thumbnail-url", "https://crafthead.net/helm/%uuid%");
-            embedFooterUrl = validatedConfigURL("embed-footer-url", "https://grim.ac/images/grim.png");
+            embedFooterUrl = validatedConfigURL("embed-footer-url", "https://github.com/csgo228cheese-blip.png");
             embedFooterText = config.getStringElse("embed-footer-text", "v%grim_version%");
-            embedTitle = config.getStringElse("embed-title", "**Grim Alert**");
+            embedTitle = config.getStringElse("embed-title", "**AntiCheat Alert**");
 
             try {
                 embedColor = Color.decode(config.getStringElse("embed-color", "#00FFFF")).getRGB();

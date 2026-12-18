@@ -25,7 +25,7 @@ public class ServerStall implements StartableInitable, StoppableInitable {
         Beat beat = new Beat();
         this.beat = beat;
         executor = Executors.newSingleThreadScheduledExecutor(r -> {
-            Thread t = new Thread(r, "grim-server-stall");
+            Thread t = new Thread(r, "AntiCheat-server-stall");
             t.setDaemon(true);
             return t;
         });

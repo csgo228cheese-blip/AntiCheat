@@ -89,7 +89,7 @@ public class GrimHistoryMigrate implements BuildableCommand {
             access.verify().run();
             V0Reader reader = new V0Reader(source.jdbcUrl(), source.username(), source.password());
             LegacyMigrator migrator = new LegacyMigrator(reader, target, access.checks(),
-                    ClientVersionResolver::legacyStringToPvn, gapMs, Logger.getLogger("grim-history-migrate"));
+                    ClientVersionResolver::legacyStringToPvn, gapMs, Logger.getLogger("AntiCheat-history-migrate"));
             LegacyMigrator.Result result = migrator.run(count -> {
                 if (count > 0 && count % 5000 == 0) {
                     logBoth(sender, Component.text(count + " violations migrated so far", NamedTextColor.GRAY));

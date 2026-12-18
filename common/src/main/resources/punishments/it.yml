@@ -130,3 +130,12 @@ Punishments:
       - "15:10 [webhook]"
       - "15:10 [proxy]"
       - "15:10 [log]"
+  Freecam:
+    remove-violations-after: 300
+    checks:
+      - "Freecam"
+    commands:
+      - "1:0 [alert]"
+      - "1:0 [log]"
+      - "3:3 [webhook]"
+      - "3:3 [proxy]"

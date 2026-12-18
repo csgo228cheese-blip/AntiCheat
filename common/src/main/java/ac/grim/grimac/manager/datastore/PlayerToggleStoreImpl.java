@@ -94,7 +94,7 @@ public final class PlayerToggleStoreImpl implements PlayerToggleStore {
 
     private static ScheduledExecutorService defaultScheduler() {
         return Executors.newSingleThreadScheduledExecutor(r -> {
-            Thread t = new Thread(r, "grim-toggle-flush");
+            Thread t = new Thread(r, "AntiCheat-toggle-flush");
             t.setDaemon(true);
             return t;
         });
@@ -112,7 +112,7 @@ public final class PlayerToggleStoreImpl implements PlayerToggleStore {
         store.execute(BuiltinStores.SETTINGS.get(SettingScope.PLAYER, uuid.toString(), key))
                 .whenComplete((valueBytes, err) -> {
                     if (err != null) {
-                        logger.log(Level.FINE, "[grim-toggle] prefetch " + key + " failed for " + uuid, err);
+                        logger.log(Level.FINE, "[AntiCheat-toggle] prefetch " + key + " failed for " + uuid, err);
                         return;
                     }
                     Boolean value = decodeBool(valueBytes.orElse(null));

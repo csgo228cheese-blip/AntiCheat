@@ -31,6 +31,7 @@ import ac.grim.grimac.platform.bukkit.manager.BukkitMessagePlaceHolderManager;
 import ac.grim.grimac.platform.bukkit.manager.BukkitCloudPlatformCommandArguments;
 import ac.grim.grimac.platform.bukkit.manager.BukkitPermissionRegistrationManager;
 import ac.grim.grimac.platform.bukkit.manager.BukkitPlatformPluginManager;
+import ac.grim.grimac.platform.bukkit.migration.LegacyDataFolderMigration;
 import ac.grim.grimac.platform.bukkit.player.BukkitPlatformPlayerFactory;
 import ac.grim.grimac.platform.bukkit.scheduler.bukkit.BukkitPlatformScheduler;
 import ac.grim.grimac.platform.bukkit.scheduler.folia.FoliaPlatformScheduler;
@@ -78,6 +79,7 @@ public final class GrimACBukkitLoaderPlugin extends JavaPlugin implements Platfo
     @Override
     public void onLoad() {
         LOADER = this;
+        LegacyDataFolderMigration.migrateIfNeeded(getDataFolder(), getLogger());
         GrimAPI.INSTANCE.load(this, this.getBukkitInitTasks());
     }
 
@@ -137,10 +139,10 @@ public final class GrimACBukkitLoaderPlugin extends JavaPlugin implements Platfo
         final EventBus eventBus = externalAPI.getEventBus();
         final ac.grim.grimac.api.plugin.GrimPlugin plugin = GrimAPI.INSTANCE.getGrimPlugin();
 
-        // Bridge Grim events → legacy Bukkit Event API so pre-1.3 plugins that
+        // Bridge AntiCheat events → legacy Bukkit Event API so pre-1.3 plugins that
         // listened for ac.grim.grimac.api.events.* Bukkit events keep working.
         // Typed channel subscriptions here are plugin-bound so they go away if
-        // GrimAC itself is disabled.
+        // AntiCheat itself is disabled.
 
         eventBus.get(ac.grim.grimac.api.event.events.GrimJoinEvent.class).onJoin(plugin, (user) -> {
             Bukkit.getPluginManager().callEvent(new ac.grim.grimac.api.events.GrimJoinEvent(user));
@@ -189,7 +191,7 @@ public final class GrimACBukkitLoaderPlugin extends JavaPlugin implements Platfo
             return new CloudCommandService(this::createCloudCommandManager, commandArguments);
         } catch (Throwable t) {
             LogUtil.warn("CRITICAL: Failed to initialize Command Framework. " +
-                    "Grim will continue to run with no commands.", t);
+                    "AntiCheat will continue to run with no commands.", t);
             return () -> {};
         }
     }

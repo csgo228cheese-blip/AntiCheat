@@ -26,7 +26,7 @@ import java.util.Set;
  *
  * <p>The server only says which piston fired. The client fires the piston it has at that position, works out which
  * blocks move from its own world, and changes its world straight away: the blocks become moving pistons, where they were
- * becomes air, and a retracting head goes. The server's block updates for all of that come a tick later. Grim makes the
+ * becomes air, and a retracting head goes. The server's block updates for all of that come a tick later. AntiCheat makes the
  * same changes to its copy of the client's world when the client gets the event, and gives the area the blocks sweep
  * through to prediction as a push it can't simulate exactly.
  *

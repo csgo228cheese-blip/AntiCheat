@@ -97,7 +97,7 @@ abstract class WriteLog {
         }
 
         @Override void recordRemove(@NotNull String path) {
-            logger.log(Level.FINE, "[grim-config-updater] cross-file REMOVE op for '"
+            logger.log(Level.FINE, "[AntiCheat-config-updater] cross-file REMOVE op for '"
                     + path + "' on " + siblingName
                     + " is not yet supported; expected the bundled default to drop the key");
         }

@@ -7,11 +7,11 @@ import ac.grim.grimac.platform.fabric.sender.AbstractFabricSenderFactory;
 import java.util.function.Consumer;
 
 /**
- * Registers Grim's permission defaults the same way for every Fabric mapping family.
+ * Registers AntiCheat's permission defaults the same way for every Fabric mapping family.
  *
  * <p>Each call does two things:
  * <ul>
- *   <li>{@code fabricSenderFactory.registerPermissionDefault(...)} records Grim's default
+ *   <li>{@code fabricSenderFactory.registerPermissionDefault(...)} records AntiCheat's default
  *       (e.g. {@code grim.exempt = FALSE}) in the shared registry, so an unset permission
  *       resolves to that default instead of silently granting access.</li>
  *   <li>{@code onRegister.accept(name)} runs the per-variant permissions-API hook. That hook is

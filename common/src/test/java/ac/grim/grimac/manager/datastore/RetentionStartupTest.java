@@ -85,6 +85,6 @@ class RetentionStartupTest {
             configField.set(GrimAPI.INSTANCE.getConfigManager(), previousConfig);
             loaderField.set(GrimAPI.INSTANCE, previousLoader);
         }
-        assertFalse(sweeper.isScheduled(), "Stopping Grim must release the retention scheduler");
+        assertFalse(sweeper.isScheduled(), "Stopping AntiCheat must release the retention scheduler");
     }
 }

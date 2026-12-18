@@ -20,7 +20,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * This is responsible for lag compensation of the player's inventory
  * Since I don't want to spend months finding version differences in inventory
  * Or copy (and debug) over around 5k lines of code to accomplish inventories
- * Grim uses a hybrid system for inventories - we lag compensate but rely on the server
+ * AntiCheat uses a hybrid system for inventories - we lag compensate but rely on the server
  * for the ultimate source of truth, and resync if what we found is different from what the server sees
  * <p>
  * This also patches most desync's that happen with inventories on some versions like 1.8 or
@@ -187,7 +187,7 @@ public class CorrectingPlayerInventoryStorage extends InventoryStorage {
             }
         }
 
-        // If the player's inventory needs to be resent so that Grim can enable the player's packet inventory again
+        // If the player's inventory needs to be resent so that AntiCheat can enable the player's packet inventory again
         // Then resend once the player has a supported inventory to activate that.
         if (player.inventory.needResend) {
             GrimAPI.INSTANCE.getScheduler().getEntityScheduler().execute(player.platformPlayer, GrimAPI.INSTANCE.getGrimPlugin(), () -> {

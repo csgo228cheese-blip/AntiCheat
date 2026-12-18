@@ -82,7 +82,7 @@ public record CompiledDiscordTemplate(Segment[] segments) {
 
     // ──────────────────── RENDER (once per alert) ────────────────────
     /**
-     * @param player              Grim player (nullable)
+     * @param player              AntiCheat player (nullable)
      * @param statics             Static replacements (may include per-alert overrides like %check%)
      * @param dynamics            Dynamic replacements (lazy functions like %tps%)
      * @param backtickReplacement Char to substitute for backticks inside code spans (loaded from config)

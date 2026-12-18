@@ -132,13 +132,13 @@ final class OwnershipHeartbeatScheduler {
         synchronized (lifecycleLock) {
             if (renewExecutor != null || publishExecutor != null) return;
             publishExecutor = Executors.newSingleThreadExecutor(r -> {
-                Thread t = new Thread(r, "grim-storage-ownership-publish-" + serverName);
+                Thread t = new Thread(r, "AntiCheat-storage-ownership-publish-" + serverName);
                 t.setDaemon(true);
                 publishThread = t;
                 return t;
             });
             renewExecutor = Executors.newSingleThreadScheduledExecutor(r -> {
-                Thread t = new Thread(r, "grim-storage-ownership-renew-" + serverName);
+                Thread t = new Thread(r, "AntiCheat-storage-ownership-renew-" + serverName);
                 t.setDaemon(true);
                 renewThread = t;
                 return t;
@@ -261,7 +261,7 @@ final class OwnershipHeartbeatScheduler {
                     gate.close("ownership-recovery");
                     recoveryStartupId = UUID.randomUUID();
                     recoveryFence = UUID.randomUUID();
-                    logger.warning("[grim-datastore] ownership renewal was rejected; pausing persistence and attempting recovery for instanceId=" + instanceId);
+                    logger.warning("[AntiCheat-datastore] ownership renewal was rejected; pausing persistence and attempting recovery for instanceId=" + instanceId);
                     recoverOwnership();
                 }
                 return;
@@ -363,7 +363,7 @@ final class OwnershipHeartbeatScheduler {
             previousRecoveryOwner = null;
         }
         requestPublish(renewed.dbNowEpochMs());
-        logger.info("[grim-datastore] database persistence resumed with fresh startupId=" + startupId
+        logger.info("[AntiCheat-datastore] database persistence resumed with fresh startupId=" + startupId
                 + "; events dropped during the outage are not replayed");
     }
 
@@ -452,7 +452,7 @@ final class OwnershipHeartbeatScheduler {
     private boolean logShutdownClosedConnectionOnce(@NotNull String action, @Nullable Throwable failure) {
         if (!shuttingDown.get() || !ShutdownDiagnostics.isClosedConnectionFailure(failure)) return false;
         if (loggedShutdownClosedConnection.compareAndSet(false, true)) {
-            logger.info("[grim-datastore] " + action + " skipped during shutdown because storage connection is closed: "
+            logger.info("[AntiCheat-datastore] " + action + " skipped during shutdown because storage connection is closed: "
                     + ShutdownDiagnostics.rootMessage(failure));
         }
         return true;
@@ -475,7 +475,7 @@ final class OwnershipHeartbeatScheduler {
         long renewLateByMs = lastRenew <= 0L ? -1L : Math.max(0L, dbNow - (lastRenew + renewIntervalMs));
         long leaseExpiredByMs = lastRenew <= 0L ? -1L : Math.max(0L, dbNow - (lastRenew + leaseTtlMs));
         long millisSinceClaim = initialHeartbeatEpochMs <= 0L ? -1L : Math.max(0L, dbNow - initialHeartbeatEpochMs);
-        return "[grim-datastore] lost DB ownership for instanceId=" + instanceId
+        return "[AntiCheat-datastore] lost DB ownership for instanceId=" + instanceId
                 + " startupId=" + startupId
                 + "; disabling persistence for this boot"
                 + " dbNowEpochMs=" + dbNow

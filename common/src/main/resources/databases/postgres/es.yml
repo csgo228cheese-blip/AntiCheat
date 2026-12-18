@@ -1,7 +1,7 @@
 # ===========================================================================
 #  Ajustes del backend Postgres.
 #
-#  Postgres admite despliegues multi-servidor (varias instancias de Grim
+#  Postgres admite despliegues multi-servidor (varias instancias de AntiCheat
 #  escribiendo en una BD central). Requiere el driver JDBC de Postgres en
 #  runtime; si falta, el backend se autodesactiva al arrancar y el routing
 #  que apuntaba aquí cae en su fallback.
@@ -23,7 +23,7 @@ postgres:
   # HikariCP connection pool settings. These only apply to SQL backends
   # that use Hikari internally.
   pool-settings:
-    # Maximum physical database connections this Grim instance can keep open.
+    # Maximum physical database connections this AntiCheat instance can keep open.
     maximum-pool-size: 5
     # Minimum idle connections kept warm. Keep equal to maximum-pool-size
     # for a fixed-size pool, or lower it if your database has tight limits.

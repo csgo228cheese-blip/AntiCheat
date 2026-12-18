@@ -12,7 +12,7 @@ import java.util.Set;
  * Names a server's version doesn't have are skipped.
  *
  * <p>A block missing from these is pushed normally. That errs towards moving more blocks than the client does, which only
- * widens the area Grim allows a push in.
+ * widens the area AntiCheat allows a push in.
  */
 public final class PistonPushReaction {
 

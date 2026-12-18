@@ -13,10 +13,10 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Vanilla's {@code PistonStructureResolver}, run on the blocks Grim knows the client has.
+ * Vanilla's {@code PistonStructureResolver}, run on the blocks AntiCheat knows the client has.
  *
  * <p>The client works out which blocks a piston moves itself, from its own world, when it handles the block event: the
- * server only says which piston fired. Grim's compensated world is the client's world at that point, so resolving here
+ * server only says which piston fired. AntiCheat's compensated world is the client's world at that point, so resolving here
  * finds the same blocks, slime and honey branches included.
  *
  * <p>The algorithm is the same from 1.8 ({@code BlockPistonStructureHelper}) on. What changes is the blocks: an older
@@ -41,7 +41,7 @@ final class PistonStructure {
     };
 
     /**
-     * How the client's version treats the blocks Grim has.
+     * How the client's version treats the blocks AntiCheat has.
      *
      * @param honeyIsSlime before 1.15 there is no honey block: ViaVersion shows it as slime, which sticks to slime
      * @param pushOnly     before 1.12 nothing is push-only: glazed terracotta is shown as a block pistons pull

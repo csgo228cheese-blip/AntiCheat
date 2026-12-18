@@ -209,7 +209,7 @@ public class PacketSelfMetadataListener extends PacketListenerAbstract {
                     startedUse.run();
                     // If the player hasn't overridden this packet by using or stopping using an item
                     // Vanilla update order: Receive this -> process new interacts
-                    // Grim update order: Process new interacts -> receive this
+                    // AntiCheat update order: Process new interacts -> receive this
                     if (player.packetStateData.slowedByUsingItemTransaction < markedTransaction) {
                         player.packetStateData.setSlowedByUsingItem(isActive);
 

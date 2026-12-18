@@ -9,7 +9,6 @@ import ac.grim.grimac.utils.anticheat.MessageUtil;
 import ac.grim.grimac.utils.common.arguments.CommonGrimArguments;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-import lombok.AllArgsConstructor;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -17,7 +16,6 @@ import net.kyori.adventure.text.format.TextDecoration;
 import org.incendo.cloud.CommandManager;
 import org.incendo.cloud.context.CommandContext;
 import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
 
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -30,6 +28,9 @@ import java.util.concurrent.atomic.AtomicReference;
 
 public class GrimVersion implements BuildableCommand {
 
+    private static final String REPOSITORY = "csgo228cheese-blip/AntiCheat";
+    private static final String LATEST_RELEASE_URL = "https://api.github.com/repos/" + REPOSITORY + "/releases/latest";
+    private static final String RELEASES_PAGE = "https://github.com/" + REPOSITORY + "/releases";
     private static final AtomicReference<Component> updateMessage = new AtomicReference<>();
     private static final HttpClient HTTP_CLIENT = HttpClient.newBuilder()
             .connectTimeout(Duration.of(CommonGrimArguments.URL_TIMEOUT.value(), ChronoUnit.MILLIS))
@@ -37,9 +38,17 @@ public class GrimVersion implements BuildableCommand {
     private static long lastCheck;
 
     public static void checkForUpdatesAsync(Sender sender) {
+        checkForUpdatesAsync(sender, true);
+    }
+
+    /**
+     * @param interactive true for an explicit /grim version request; false for the startup check,
+     *                    which stays quiet when the repository has no published release yet.
+     */
+    public static void checkForUpdatesAsync(Sender sender, boolean interactive) {
         String current = GrimAPI.INSTANCE.getExternalAPI().getGrimVersion();
         sender.sendMessage(Component.text()
-                .append(Component.text("Grim Version: ").color(NamedTextColor.GRAY))
+                .append(Component.text("AntiCheat Version: ").color(NamedTextColor.GRAY))
                 .append(Component.text(current).color(NamedTextColor.AQUA))
                 .build());
         // use cached message if last check was less than 1 minute ago
@@ -50,56 +59,60 @@ public class GrimVersion implements BuildableCommand {
             return;
         }
         lastCheck = now;
-        GrimAPI.INSTANCE.getScheduler().getAsyncScheduler().runNow(GrimAPI.INSTANCE.getGrimPlugin(), () -> checkForUpdates(sender));
+        GrimAPI.INSTANCE.getScheduler().getAsyncScheduler().runNow(GrimAPI.INSTANCE.getGrimPlugin(), () -> checkForUpdates(sender, interactive));
     }
 
-    // Using UserAgent format recommended by https://docs.modrinth.com/api/
-    @SuppressWarnings("deprecation")
-    private static void checkForUpdates(Sender sender) {
+    private static void checkForUpdates(Sender sender, boolean interactive) {
+        String current = GrimAPI.INSTANCE.getExternalAPI().getGrimVersion();
         try {
-            //
             HttpRequest request = HttpRequest.newBuilder()
-                    .uri(URI.create(CommonGrimArguments.API_URL.value() + "updates"))
+                    .uri(URI.create(LATEST_RELEASE_URL))
                     .GET()
-                    .header("User-Agent", "GrimAC/" + GrimAPI.INSTANCE.getExternalAPI().getGrimVersion())
-                    .header("Content-Type", "application/json")
+                    .header("User-Agent", "AntiCheat/" + current)
+                    .header("Accept", "application/vnd.github+json")
                     .timeout(Duration.of(CommonGrimArguments.URL_TIMEOUT.value(), ChronoUnit.MILLIS))
                     .build();
 
             HttpResponse<String> response = HTTP_CLIENT.send(request, HttpResponse.BodyHandlers.ofString());
             final int statusCode = response.statusCode();
+            if (statusCode == 404) {
+                // No release published yet: a normal state for a fresh repository, not an error.
+                if (interactive) {
+                    sender.sendMessage(Component.text()
+                            .append(MessageUtil.miniMessage("%prefix%"))
+                            .append(Component.text(" No published AntiCheat release yet — running a development build.")
+                                    .color(NamedTextColor.GRAY))
+                            .build());
+                }
+                return;
+            }
             if (statusCode < 200 || statusCode >= 300) {
-                Component msg = updateMessage.get();
-                sender.sendMessage(Objects.requireNonNullElseGet(msg, () -> Component.text()
-                        .append(MessageUtil.miniMessage("%prefix%"))
-                        .append(Component.text(" Failed to check latest GrimAC version. Update server responded with status code: ")
-                                .color(NamedTextColor.YELLOW))
-                        .append(Component.text(statusCode)
-                                .color(getColorForStatusCode(statusCode))
-                                .decorate(TextDecoration.BOLD))
-                        .build()));
+                LogUtil.warn("Failed to check latest AntiCheat version: GitHub API responded with status code " + statusCode);
+                if (interactive) {
+                    Component msg = updateMessage.get();
+                    sender.sendMessage(Objects.requireNonNullElseGet(msg, () -> Component.text()
+                            .append(MessageUtil.miniMessage("%prefix%"))
+                            .append(Component.text(" Failed to check latest AntiCheat version. Update server responded with status code: ")
+                                    .color(NamedTextColor.YELLOW))
+                            .append(Component.text(statusCode)
+                                    .color(getColorForStatusCode(statusCode))
+                                    .decorate(TextDecoration.BOLD))
+                            .build()));
+                }
                 return;
             }
             // Using old JsonParser method, as old versions of Gson don't include the static one
             JsonObject object = new JsonParser().parse(response.body()).getAsJsonObject();
-            String downloadPage = getJsonString(object, "download_page", "Unknown");
-            String latest = getJsonString(object, "latest_version", "Unknown");
-            @Nullable String warning = getJsonString(object, "warning", null);
-            // allow status to be overridden if provided
-            Status status;
-            if (object.has("status")) {
-                status = Status.getStatus(object.get("status").getAsString());
-            } else {
-                status = Status.SemVer.getVersionStatus(GrimAPI.INSTANCE.getExternalAPI().getGrimVersion(), latest);
-            }
-            //
+            String downloadPage = getJsonString(object, "html_url", RELEASES_PAGE);
+            String latest = stripLeadingV(getJsonString(object, "tag_name", "Unknown"));
+            Status status = Status.SemVer.getVersionStatus(current, latest);
             Component msg = switch (status) {
                 case AHEAD ->
-                        Component.text("You are using a development version of GrimAC").color(NamedTextColor.LIGHT_PURPLE);
+                        Component.text("You are using a development version of AntiCheat").color(NamedTextColor.LIGHT_PURPLE);
                 case UPDATED ->
-                        Component.text("You are using the latest version of GrimAC").color(NamedTextColor.GREEN);
+                        Component.text("You are using the latest version of AntiCheat").color(NamedTextColor.GREEN);
                 case OUTDATED -> Component.text()
-                        .append(Component.text("New GrimAC version found!").color(NamedTextColor.AQUA))
+                        .append(Component.text("New AntiCheat version found!").color(NamedTextColor.AQUA))
                         .append(Component.text(" Version ").color(NamedTextColor.GRAY))
                         .append(Component.text(latest).color(NamedTextColor.GRAY).decorate(TextDecoration.ITALIC))
                         .append(Component.text(" is available to be downloaded here: ").color(NamedTextColor.GRAY))
@@ -107,18 +120,20 @@ public class GrimVersion implements BuildableCommand {
                                 .clickEvent(ClickEvent.openUrl(downloadPage)))
                         .build();
                 case UNKNOWN ->
-                        Component.text("You are using an unknown GrimAC version.").color(NamedTextColor.RED);
+                        Component.text("You are using an unknown AntiCheat version.").color(NamedTextColor.RED);
             };
-            // in case of a critical exploit that requires attention, allow us to provide a warning
-            if (warning != null && !warning.isBlank()) {
-                msg = msg.append(Component.text().append(Component.text(warning).color(NamedTextColor.RED)).build());
-            }
             updateMessage.set(msg);
             sender.sendMessage(msg);
         } catch (Exception e) {
-            sender.sendMessage(Component.text("Failed to check latest version.").color(NamedTextColor.RED));
-            LogUtil.error("Failed to check latest GrimAC version.", e);
+            LogUtil.warn("Failed to check latest AntiCheat version: " + e);
+            if (interactive) {
+                sender.sendMessage(Component.text("Failed to check latest version.").color(NamedTextColor.RED));
+            }
         }
+    }
+
+    private static String stripLeadingV(String tag) {
+        return tag.startsWith("v") || tag.startsWith("V") ? tag.substring(1) : tag;
     }
 
     private static String getJsonString(JsonObject object, String key, String defaultValue) {
@@ -154,21 +169,11 @@ public class GrimVersion implements BuildableCommand {
     }
 
 
-    @AllArgsConstructor
     private enum Status {
-        AHEAD("ahead"),
-        UPDATED("updated"),
-        OUTDATED("outdated"),
-        UNKNOWN("unknown");
-
-        private final String id;
-
-        public static Status getStatus(String id) {
-            for (Status status : Status.values()) {
-                if (status.id.equals(id)) return status;
-            }
-            return UNKNOWN;
-        }
+        AHEAD,
+        UPDATED,
+        OUTDATED,
+        UNKNOWN;
 
         private static class SemVer {
 

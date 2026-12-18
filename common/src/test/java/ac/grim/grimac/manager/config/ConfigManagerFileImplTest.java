@@ -28,6 +28,8 @@ class ConfigManagerFileImplTest {
         assertTrue(output.contains("      - \"EntityPierce\"\n"));
         assertTrue(output.contains("  Inventory:\n"));
         assertTrue(output.contains("      - \"Inventory\"\n"));
+        assertTrue(output.contains("  Freecam:\n"));
+        assertTrue(output.contains("      - \"Freecam\"\n"));
         assertTrue(output.contains("  Reach:\n"));
     }
 
@@ -53,6 +55,12 @@ class ConfigManagerFileImplTest {
                       - "Inventory"
                     commands:
                       - "1:1 [alert]"
+                  Freecam:
+                    remove-violations-after: 1
+                    checks:
+                      - "Freecam"
+                    commands:
+                      - "1:1 [alert]"
                 """;
 
         assertEquals(input, ConfigManagerFileImpl.ensureMissingPunishmentGroups(input));
@@ -67,6 +75,7 @@ class ConfigManagerFileImplTest {
         assertTrue(output.contains("  WallHit:\r\n"));
         assertTrue(output.contains("  EntityPierce:\r\n"));
         assertTrue(output.contains("  Inventory:\r\n"));
+        assertTrue(output.contains("  Freecam:\r\n"));
         assertFalse(output.replace("\r\n", "").contains("\n"));
     }
 

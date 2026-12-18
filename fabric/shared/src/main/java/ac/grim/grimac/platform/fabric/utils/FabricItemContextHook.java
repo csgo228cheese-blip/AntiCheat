@@ -9,7 +9,7 @@ import java.lang.invoke.MethodType;
 import java.util.function.Supplier;
 
 /**
- * Binds a Polymer/fabric-api {@code PacketContext} around Grim's out-of-pipeline {@code ItemStack}
+ * Binds a Polymer/fabric-api {@code PacketContext} around AntiCheat's out-of-pipeline {@code ItemStack}
  * encoding so that Polymer can encode items without crashing. See GrimAnticheat/Grim#2701.
  *
  * <p>Polymer 0.16+ (Minecraft 26.x) routes vanilla {@code ItemStack} stream-codec encoding through
@@ -18,7 +18,7 @@ import java.util.function.Supplier;
  * encode, which throws {@code "PacketContext is required, but it wasn't set up!"} whenever no context
  * is bound to the current thread.
  *
- * <p>Grim encodes {@code ItemStack}s outside of the Netty pipeline when it reads a player's inventory
+ * <p>AntiCheat encodes {@code ItemStack}s outside of the Netty pipeline when it reads a player's inventory
  * to convert it into a PacketEvents {@code ItemStack} ({@code IFabricConversionUtil#fromFabricItemStack}).
  * No context is bound there, so under Polymer every read threw, was caught, and returned
  * {@code ItemStack.EMPTY} while spamming the log.
@@ -67,7 +67,7 @@ public final class FabricItemContextHook {
             } catch (Throwable t) {
                 // Older fabric-api/Polymer (PacketTweaker-based) tolerates a missing context, so failing to
                 // resolve the new API here is not fatal — degrade to a no-op pass-through.
-                LogUtil.info("[GrimAC] Polymer is present but fabric-api's PacketContext API is unavailable; "
+                LogUtil.info("[AntiCheat] Polymer is present but fabric-api's PacketContext API is unavailable; "
                         + "leaving item encoding to Polymer's own context handling.");
             }
         }

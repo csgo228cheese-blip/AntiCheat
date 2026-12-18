@@ -141,11 +141,11 @@ public abstract class AbstractGrimACFabricLoaderPlugin<
             return createPlatformCommandService();
         } catch (Throwable t) {
             LogUtil.warn("IMPORTANT: Command Framework failed to load (Missing Cloud Library?). \n" +
-                    "Grim will run without commands enabled!");
+                    "AntiCheat will run without commands enabled!");
             if (t instanceof NoClassDefFoundError) {
                 LogUtil.warn("This usually means the bundled cloud-fabric is incompatible with your " +
                         "Minecraft version. Install a build of cloud-fabric that supports this server " +
-                        "version to re-enable Grim commands. Missing class: " + t.getMessage());
+                        "version to re-enable AntiCheat commands. Missing class: " + t.getMessage());
             } else {
                 LogUtil.error(t);
             }

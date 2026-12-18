@@ -693,7 +693,7 @@ public class PredictionEngine {
         // Or the player is on 1.9+ so you don't know how far the shulker has moved
         //
         //
-        // Grim's old solution with hard lerping entities was to just give a ton of direct offset reduction
+        // AntiCheat's old solution with hard lerping entities was to just give a ton of direct offset reduction
         // But that caused issues immediately after the uncertainty ended because then the player's calculated
         // clientVelocity was off because it was wrong because the offset reduction made the predictions "accurate"
         // but not the player's calculated velocity after friction.

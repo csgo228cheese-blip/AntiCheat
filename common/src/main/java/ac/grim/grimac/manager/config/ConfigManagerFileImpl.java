@@ -44,7 +44,7 @@ public class ConfigManagerFileImpl implements ConfigManager, BasicReloadable {
     }
 
     private void runConfigUpdates() {
-        Logger logger = Logger.getLogger("grim-config");
+        Logger logger = Logger.getLogger("AntiCheat-config");
         ConfigUpdater updater = new ConfigUpdater(GrimAPI.class, logger);
         // Use the multi-file API so cross-file migrations (e.g. config.yml
         // v9 → v10 lifting history.database.* into database.yml + the
@@ -137,7 +137,7 @@ public class ConfigManagerFileImpl implements ConfigManager, BasicReloadable {
             String after = ensureMissingPunishmentGroups(before);
             if (!after.equals(before)) {
                 Files.writeString(punishments.toPath(), after);
-                LogUtil.info("Added missing WallHit/EntityPierce/Inventory punishment groups to punishments.yml");
+                LogUtil.info("Added missing WallHit/EntityPierce/Inventory/Freecam punishment groups to punishments.yml");
             }
         } catch (IOException e) {
             LogUtil.warn("Failed to add missing punishment groups: " + e);
@@ -145,7 +145,7 @@ public class ConfigManagerFileImpl implements ConfigManager, BasicReloadable {
     }
 
     /**
-     * Adds the punishment groups for the checks that were added on top of upstream Grim.
+     * Adds the punishment groups for the checks that were added on top of the upstream core.
      * punishments.yml is intentionally outside the versioned config updater, so existing
      * installations need these groups appended once to enable alerts/punishments.
      */
@@ -206,6 +206,17 @@ public class ConfigManagerFileImpl implements ConfigManager, BasicReloadable {
                       - "10:10 [log]"
                       - "20:20 [webhook]"
                       - "20:20 [proxy]"
+                """);
+        PUNISHMENT_GROUPS.put("Freecam", """
+                  Freecam:
+                    remove-violations-after: 300
+                    checks:
+                      - "Freecam"
+                    commands:
+                      - "1:0 [alert]"
+                      - "1:0 [log]"
+                      - "3:3 [webhook]"
+                      - "3:3 [proxy]"
                 """);
     }
 
@@ -405,8 +416,8 @@ public class ConfigManagerFileImpl implements ConfigManager, BasicReloadable {
     }
 
     private void addPacketSpamThreshold(File config, String configString) throws IOException {
-        configString += "\n# Grim sometimes cancels illegal packets such as with timer, after X packets in a second cancelled, when should\n" +
-                "# we simply kick the player? This is required as some packet limiters don't count packets cancelled by grim.\n" +
+        configString += "\n# AntiCheat sometimes cancels illegal packets such as with timer, after X packets in a second cancelled, when should\n" +
+                "# we simply kick the player? This is required as some packet limiters don't count packets cancelled by AntiCheat.\n" +
                 "packet-spam-threshold: 150\n";
         Files.write(config.toPath(), configString.getBytes());
     }

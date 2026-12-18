@@ -2,7 +2,7 @@
 #  Настройки бекенда MySQL.
 #
 #  MySQL поддерживает мультисерверные развёртывания (несколько экземпляров
-#  Grim пишут в одну центральную БД). Требует драйвер MySQL Connector/J в
+#  AntiCheat пишут в одну центральную БД). Требует драйвер MySQL Connector/J в
 #  рантайме; если драйвер отсутствует, бекенд сам отключается на старте,
 #  пишет понятную ошибку, а маршрут, ссылавшийся сюда, переключается на
 #  то, что настроено в качестве запасного.
@@ -25,7 +25,7 @@ mysql:
   # HikariCP connection pool settings. These only apply to SQL backends
   # that use Hikari internally.
   pool-settings:
-    # Maximum physical database connections this Grim instance can keep open.
+    # Maximum physical database connections this AntiCheat instance can keep open.
     maximum-pool-size: 10
     # Minimum idle connections kept warm. Keep equal to maximum-pool-size
     # for a fixed-size pool, or lower it if your database has tight limits.
@@ -52,7 +52,7 @@ mysql:
 
   # Переопределения имён таблиц. Переименовав любой из шести логических
   # хранилищ, можно делить одну MySQL-БД между несколькими экземплярами
-  # Grim или подстроиться под корпоративную схему именования. Значения по
+  # AntiCheat или подстроиться под корпоративную схему именования. Значения по
   # умолчанию ниже.
   tables:
     meta: grim_meta

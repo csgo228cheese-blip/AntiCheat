@@ -1,0 +1,59 @@
+# Changelog
+
+## 0.1.0
+
+First release as **AntiCheat**, built on GrimAC 2.0 (base version 2.3.75). The jar keeps the upstream
+`2.3.75-<branch>-<commit>` version scheme.
+
+**Rename and migration**
+
+* Plugin name `AntiCheat`, author `ServerDev`, data folder `plugins/AntiCheat`. Command `/grim` and all
+  `grim.*` permissions are unchanged.
+* On the first start the data folder of the previous install (`plugins/GrimAC`) is moved to
+  `plugins/AntiCheat`: config, messages, punishments, `database.yml`, `databases/` and
+  `data/history.v1.db` are preserved. The move is a single atomic rename; where that is impossible the
+  tree is copied through a staging folder and the old folder is deleted only after a complete copy. A
+  failed migration leaves the old folder intact and logs one error.
+* Default message prefix is `&bAntiCheat &8»` in all bundled locales; existing `messages.yml` files keep
+  their own prefix.
+* All bundled defaults use the new brand: `config.yml` comments, `messages/*.yml`, `punishments/*.yml`,
+  `discord/*.yml` embed titles, `database*` headers, and the plugin's console tags
+  (`[AntiCheat-datastore]`, `[AntiCheat-config-updater]`, `[AntiCheat-history]`, thread names).
+  Identifiers are unchanged: packages, `Grim*` classes, `grim.*` permissions, `/grim`, config keys,
+  database and table names, proxy channel markers.
+* Update check now reads `csgo228cheese-blip/AntiCheat` releases from the GitHub API with the
+  `AntiCheat/<version>` user agent. No published release (HTTP 404) is treated as "development build"
+  without an error; `/grim version` prints `AntiCheat Version: …`.
+* README, `docs/`, `CHANGELOG.md` and a single GitHub Actions build workflow.
+
+**Detection (on top of the GrimAC 2.0 core)**
+
+* `WallHit` — attack through a block, using collision shapes rather than selection outlines and a target
+  hitbox snapshot taken at attack time.
+* `EntityPierce` — attack through another entity.
+* `InventoryA` — attack while a container is open; cancels the packet and closes the container through a
+  transaction.
+* `InventoryD` — jump, walking input or vehicle movement while a container is open.
+* `Freecam` — packet-only translation-key probe for Freecam and Meteor Client (one Freecam key and three
+  Meteor keys), with scoring, noise tolerance and alert-only mode.
+* `ExternalCheckApi` — public contract on `GrimAbstractAPI` for third-party checks, wired into alerts,
+  violation levels, history and punishment commands (used by AntiBaritone).
+* Punishment groups `WallHit`, `EntityPierce`, `Inventory`, `Freecam` are appended to an existing
+  `punishments.yml` on load without touching the rest of the file.
+
+**Tests**
+
+* `:common:test` — 217 tests including `RebrandDefaultsTest` (prefix and fallback defaults) and the
+  existing `FreecamTest`, `ExternalCheckDefinitionTest`, `ExternalCheckManagerTest`,
+  `ConfigManagerFileImplTest`.
+* `:bukkit:test` — `LegacyDataFolderMigrationTest` covers a plain migration, an empty legacy folder, an
+  existing target folder, an absent legacy folder, idempotency across restarts, stale staging cleanup,
+  copy fallback and rollback after a failed copy.
+
+**Known issues**
+
+* `BlobRetentionMigrationTest.upgradingKeepsExplicitOptOutAndDoesNotActivateAnOldBlobRule` fails on
+  Windows; it is an upstream baseline (the test compares text joined with `\n`, Windows keeps `\r\n`)
+  unrelated to this fork.
+* The freecam probe was validated live on Paper 1.21.11 only; the 1.13–1.19.4 sign NBT path is covered by
+  unit tests.

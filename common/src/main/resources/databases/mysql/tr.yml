@@ -1,7 +1,7 @@
 # ===========================================================================
 #  MySQL backend ayarları.
 #
-#  MySQL çoklu sunuculu kurulumları destekler (birden çok Grim instance'ı
+#  MySQL çoklu sunuculu kurulumları destekler (birden çok AntiCheat instance'ı
 #  tek bir merkezi DB'ye yazar). Çalışma zamanında MySQL Connector/J
 #  sürücüsünü gerektirir; sürücü yoksa backend başlangıçta kendini devre
 #  dışı bırakır, açıklayıcı bir hata loglar ve buraya yönlenen routing
@@ -26,7 +26,7 @@ mysql:
   # HikariCP connection pool settings. These only apply to SQL backends
   # that use Hikari internally.
   pool-settings:
-    # Maximum physical database connections this Grim instance can keep open.
+    # Maximum physical database connections this AntiCheat instance can keep open.
     maximum-pool-size: 10
     # Minimum idle connections kept warm. Keep equal to maximum-pool-size
     # for a fixed-size pool, or lower it if your database has tight limits.
@@ -52,7 +52,7 @@ mysql:
   batch-flush-cap: 256
 
   # Tablo adı geçersiz kılmaları. Altı mantıksal store'dan birini yeniden
-  # adlandırarak birden çok Grim instance'ının aynı MySQL DB'sini
+  # adlandırarak birden çok AntiCheat instance'ının aynı MySQL DB'sini
   # paylaşmasını sağlayabilir veya mevcut bir kurumsal isimlendirmeye
   # uydurabilirsin. Varsayılanlar aşağıda.
   tables:

@@ -4,6 +4,7 @@ import ac.grim.grimac.GrimAPI;
 import ac.grim.grimac.api.AbstractCheck;
 import ac.grim.grimac.api.config.ConfigManager;
 import ac.grim.grimac.api.event.events.FlagEvent;
+import ac.grim.grimac.api.external.ExternalCheckDefinition;
 import ac.grim.grimac.api.storage.verbose.Verbose;
 import ac.grim.grimac.api.storage.verbose.VerboseBuf;
 import ac.grim.grimac.api.storage.verbose.VerboseRenderContext;
@@ -68,6 +69,28 @@ public class Check extends GrimProcessor implements AbstractCheck {
         this.experimental = checkData.experimental();
         this.description = this.defaultDescription = checkData.description();
         this.stableKey = checkData.stableKey();
+        this.displayName = this.checkName;
+
+        reload();
+    }
+
+    /**
+     * Creates a check from explicit metadata. Used by {@link ExternalCheck} for
+     * checks whose definition comes from another plugin, which cannot carry the
+     * {@link CheckData} annotation.
+     */
+    protected Check(final @NotNull GrimPlayer player, final @NotNull ExternalCheckDefinition definition) {
+        super(player, false);
+
+        Objects.requireNonNull(definition, "definition");
+        this.checkName = definition.name();
+        this.configName = definition.configName();
+        this.defaultDecay = definition.decay();
+        this.defaultSetbackVL = definition.setback();
+        this.alternativeName = definition.alternativeName();
+        this.experimental = definition.experimental();
+        this.description = this.defaultDescription = definition.description();
+        this.stableKey = definition.id();
         this.displayName = this.checkName;
 
         reload();

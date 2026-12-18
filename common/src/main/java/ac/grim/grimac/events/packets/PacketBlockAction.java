@@ -18,7 +18,7 @@ import org.jetbrains.annotations.NotNull;
 /**
  * Tracks client-side block actions from the packets the client receives.
  *
- * <p>The client resolves piston structure from its own world when it handles a block action. Grim must do the same
+ * <p>The client resolves piston structure from its own world when it handles a block action. AntiCheat must do the same
  * from its per-player compensated world. Bukkit piston events describe server state before the client has necessarily
  * received it and therefore cannot be the source of piston prediction.</p>
  */

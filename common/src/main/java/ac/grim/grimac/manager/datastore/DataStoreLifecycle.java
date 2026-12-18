@@ -148,7 +148,7 @@ public final class DataStoreLifecycle implements StartableInitable, StoppableIni
     public DataStoreLifecycle(@NotNull GrimPlugin plugin, @NotNull BackendRegistry backendRegistry) {
         this.plugin = Objects.requireNonNull(plugin, "plugin");
         this.backendRegistry = Objects.requireNonNull(backendRegistry, "backendRegistry");
-        this.logger = Logger.getLogger("grim-datastore");
+        this.logger = Logger.getLogger("AntiCheat-datastore");
     }
 
     @Override
@@ -161,7 +161,7 @@ public final class DataStoreLifecycle implements StartableInitable, StoppableIni
                 GrimAPI.INSTANCE.getConfigManager().getConfig());
 
         if (!builder.enabled()) {
-            logger.info("[grim-datastore] disabled in database.yml - skipping storage init");
+            logger.info("[AntiCheat-datastore] disabled in database.yml - skipping storage init");
             this.enabled = false;
             installLocalVerboseRegistry();
             return;
@@ -171,7 +171,7 @@ public final class DataStoreLifecycle implements StartableInitable, StoppableIni
             this.config = builder.build();
             this.retentionEnabled = builder.retentionEnabled();
         } catch (RuntimeException e) {
-            logger.log(Level.SEVERE, "[grim-datastore] database.yml rejected - storage disabled", e);
+            logger.log(Level.SEVERE, "[AntiCheat-datastore] database.yml rejected - storage disabled", e);
             this.enabled = false;
             installLocalVerboseRegistry();
             return;
@@ -181,13 +181,13 @@ public final class DataStoreLifecycle implements StartableInitable, StoppableIni
             this.loaded = buildAndStart(dataFolder);
             if (loaded) startMaintenance(dataFolder);
         } catch (FatalStorageStartupException e) {
-            logger.log(Level.SEVERE, "[grim-datastore] fatal storage startup failure - shutting down server", e);
-            try { close(); } catch (Exception closeEx) { logger.log(Level.FINE, "[grim-datastore] close during shutdown failed", closeEx); }
+            logger.log(Level.SEVERE, "[AntiCheat-datastore] fatal storage startup failure - shutting down server", e);
+            try { close(); } catch (Exception closeEx) { logger.log(Level.FINE, "[AntiCheat-datastore] close during shutdown failed", closeEx); }
             this.enabled = false;
             shutdownServerAfterFatalStorageStartup();
         } catch (Exception | LinkageError e) {
-            logger.log(Level.SEVERE, "[grim-datastore] failed to initialise storage - falling back to disabled", e);
-            try { close(); } catch (Exception closeEx) { logger.log(Level.FINE, "[grim-datastore] close during fallback failed", closeEx); }
+            logger.log(Level.SEVERE, "[AntiCheat-datastore] failed to initialise storage - falling back to disabled", e);
+            try { close(); } catch (Exception closeEx) { logger.log(Level.FINE, "[AntiCheat-datastore] close during fallback failed", closeEx); }
             this.enabled = false;
             installLocalVerboseRegistry();
         }
@@ -210,12 +210,12 @@ public final class DataStoreLifecycle implements StartableInitable, StoppableIni
                 backend = constructBackend(backendId, backendConfig);
                 backend.init(new SimpleContext(backendConfig, logger, dataFolder));
             } catch (Exception | LinkageError e) {
-                logger.log(Level.SEVERE, "[grim-datastore] backend init failed for '" + backendId + "'", e);
+                logger.log(Level.SEVERE, "[AntiCheat-datastore] backend init failed for '" + backendId + "'", e);
                 if (backend != null) {
                     try {
                         backend.close();
                     } catch (Exception | LinkageError closeFailure) {
-                        logger.log(Level.WARNING, "[grim-datastore] failed to close '" + backendId + "' after init failure", closeFailure);
+                        logger.log(Level.WARNING, "[AntiCheat-datastore] failed to close '" + backendId + "' after init failure", closeFailure);
                     }
                 }
                 continue;
@@ -244,7 +244,7 @@ public final class DataStoreLifecycle implements StartableInitable, StoppableIni
             allFailures += result.failures().size();
             if (!result.ok()) {
                 usableBackends.remove(backendId);
-                logger.warning("[grim-datastore] bootstrap for '" + backendId
+                logger.warning("[AntiCheat-datastore] bootstrap for '" + backendId
                     + "' had " + result.failures().size() + " failure(s):\n  - "
                     + String.join("\n  - ", result.failures()));
             } else if (cat == BuiltinStores.VIOLATIONS) {
@@ -253,7 +253,7 @@ public final class DataStoreLifecycle implements StartableInitable, StoppableIni
                 } catch (BackendException | RuntimeException | LinkageError e) {
                     allFailures++;
                     usableBackends.remove(backendId);
-                    logger.log(Level.SEVERE, "[grim-datastore] cannot load check catalog on '" + backendId
+                    logger.log(Level.SEVERE, "[AntiCheat-datastore] cannot load check catalog on '" + backendId
                             + "'; disabling violation storage", e);
                 }
             }
@@ -271,7 +271,7 @@ public final class DataStoreLifecycle implements StartableInitable, StoppableIni
                         allFailures++;
                         usableBackends.remove(sessionBackendId);
                         logger.log(Level.WARNING,
-                                "[grim-datastore] failed to ensure server ownership store on '"
+                                "[AntiCheat-datastore] failed to ensure server ownership store on '"
                                         + sessionBackendId + "'", e);
                     }
                 }
@@ -283,7 +283,7 @@ public final class DataStoreLifecycle implements StartableInitable, StoppableIni
                 allFailures += result.failures().size();
                 if (!result.ok()) {
                     usableBackends.remove(sessionBackendId);
-                    logger.warning("[grim-datastore] bootstrap for server startup registry on '"
+                    logger.warning("[AntiCheat-datastore] bootstrap for server startup registry on '"
                             + sessionBackendId + "' had " + result.failures().size() + " failure(s):\n  - "
                             + String.join("\n  - ", result.failures()));
                 }
@@ -291,7 +291,7 @@ public final class DataStoreLifecycle implements StartableInitable, StoppableIni
         }
 
         if (allFailures > 0) {
-            logger.warning("[grim-datastore] storage bootstrap skipped " + allFailures
+            logger.warning("[AntiCheat-datastore] storage bootstrap skipped " + allFailures
                 + " failed route(s); continuing with successfully installed routes");
         }
 
@@ -328,7 +328,7 @@ public final class DataStoreLifecycle implements StartableInitable, StoppableIni
         this.checkRegistry.reload();
         this.verboseRegistry = buildVerboseRegistry();
 
-        logger.info("[grim-datastore] storage initialized: " + backendsById.size()
+        logger.info("[AntiCheat-datastore] storage initialized: " + backendsById.size()
             + " backend(s), " + routes + " route(s) installed");
 
         if (!buildServices(routes)) {
@@ -347,7 +347,7 @@ public final class DataStoreLifecycle implements StartableInitable, StoppableIni
             if (id != null && !"none".equals(id)) {
                 Backend backend = backendsById.get(id);
                 if (backend == null) {
-                    logger.warning("[grim-datastore] configured extension backend is unavailable: " + id);
+                    logger.warning("[AntiCheat-datastore] configured extension backend is unavailable: " + id);
                 }
                 return backend;
             }
@@ -400,7 +400,7 @@ public final class DataStoreLifecycle implements StartableInitable, StoppableIni
                     .withStartupLiveness(startupLiveness)
                     .withVerboseRegistry(verboseRegistry);
         } else {
-            logger.warning("[grim-datastore] history disabled; missing "
+            logger.warning("[AntiCheat-datastore] history disabled; missing "
                     + missingRoutes(sessionRouted, "session", violationRouted, "violation"));
         }
         this.playerIdentityService = new PlayerIdentityService(dataStore);
@@ -423,7 +423,7 @@ public final class DataStoreLifecycle implements StartableInitable, StoppableIni
                     dataStore, config.serverName(), config.session().heartbeatIntervalMs(), startupId, ownershipGate::allowWrites);
         } else {
             this.sessionTracker = SessionTracker.NOOP;
-            logger.warning("[grim-datastore] session tracking disabled; missing session route");
+            logger.warning("[AntiCheat-datastore] session tracking disabled; missing session route");
         }
         if (sessionRouted && violationRouted) {
             this.liveWriteHooks = new LiveWriteHooksImpl(
@@ -437,7 +437,7 @@ public final class DataStoreLifecycle implements StartableInitable, StoppableIni
             this.playerToggleStore = new PlayerToggleStoreImpl(dataStore, logger);
         } else {
             this.playerToggleStore = PlayerToggleStore.NOOP;
-            logger.warning("[grim-datastore] player toggle persistence disabled; missing setting route");
+            logger.warning("[AntiCheat-datastore] player toggle persistence disabled; missing setting route");
         }
     }
 
@@ -461,7 +461,7 @@ public final class DataStoreLifecycle implements StartableInitable, StoppableIni
 
         this.instanceRegistry = V2InstanceRegistry.create(dataStore, dataStore.v2Routes(), logger);
         if (instanceRegistry == null) {
-            String message = "[grim-datastore] v2 server startup registry route missing; "
+            String message = "[AntiCheat-datastore] v2 server startup registry route missing; "
                     + "startup history and crash recovery are disabled";
             logger.warning(message);
             if (ownershipGate.enforced()) {
@@ -486,7 +486,7 @@ public final class DataStoreLifecycle implements StartableInitable, StoppableIni
         OwnershipClaimResult ownershipClaim = null;
         if (enforceOwnership) {
             if (ownershipAdapter == null) {
-                String message = "[grim-datastore] STORAGE DISABLED: backend for sessions does not expose "
+                String message = "[AntiCheat-datastore] STORAGE DISABLED: backend for sessions does not expose "
                         + "a server ownership adapter, but persistent UUID ownership is enforced.";
                 return ownershipDenied(message, null, -1L);
             }
@@ -495,7 +495,7 @@ public final class DataStoreLifecycle implements StartableInitable, StoppableIni
                 ServerOwnershipSnapshot owner = ownershipClaim.currentOwner();
                 long remaining = owner == null ? -1L
                         : Math.max(0L, owner.leaseExpiresAtEpochMs() - ownershipClaim.dbNowEpochMs());
-                String message = "[grim-datastore] STORAGE DISABLED: live duplicate persistent storage UUID "
+                String message = "[AntiCheat-datastore] STORAGE DISABLED: live duplicate persistent storage UUID "
                         + instanceId + " detected. Existing startupId="
                         + (owner == null ? "unknown" : owner.ownerStartupId())
                         + " serverName='" + (owner == null ? "unknown" : owner.serverName()) + "'"
@@ -582,7 +582,7 @@ public final class DataStoreLifecycle implements StartableInitable, StoppableIni
                 : Math.max(0L, owner.leaseExpiresAtEpochMs() - first.dbNowEpochMs());
         long waitMs = Math.min(config.ownership().startupWaitMs(), remaining + 50L);
         if (waitMs <= 0L || owner == null) return first;
-        logger.warning("[grim-datastore] persistent storage UUID " + instanceId
+        logger.warning("[AntiCheat-datastore] persistent storage UUID " + instanceId
                 + " is owned by startupId=" + owner.ownerStartupId()
                 + "; waiting " + waitMs + "ms for the ownership lease to expire before retrying");
         try {
@@ -628,11 +628,11 @@ public final class DataStoreLifecycle implements StartableInitable, StoppableIni
         try {
             GrimAPI.INSTANCE.getScheduler().getGlobalRegionScheduler().run(plugin, stop);
         } catch (RuntimeException e) {
-            logger.log(Level.SEVERE, "[grim-datastore] failed to schedule server shutdown after fatal storage startup", e);
+            logger.log(Level.SEVERE, "[AntiCheat-datastore] failed to schedule server shutdown after fatal storage startup", e);
             try {
                 stop.run();
             } catch (RuntimeException immediateFailure) {
-                logger.log(Level.SEVERE, "[grim-datastore] failed to dispatch stop command after fatal storage startup", immediateFailure);
+                logger.log(Level.SEVERE, "[AntiCheat-datastore] failed to dispatch stop command after fatal storage startup", immediateFailure);
             }
         }
     }
@@ -648,7 +648,7 @@ public final class DataStoreLifecycle implements StartableInitable, StoppableIni
             try {
                 return ownershipAdapter.dbNowEpochMs();
             } catch (Exception e) {
-                logger.log(Level.FINE, "[grim-datastore] failed to read DB time; using local time", e);
+                logger.log(Level.FINE, "[AntiCheat-datastore] failed to read DB time; using local time", e);
             }
         }
         return System.currentTimeMillis();
@@ -658,7 +658,7 @@ public final class DataStoreLifecycle implements StartableInitable, StoppableIni
         if (!config.ownership().cleanupOtherServers() || instanceRegistry == null || startupId == null) return;
         stopRecoverySweep();
         recoverySweepExecutor = Executors.newSingleThreadScheduledExecutor(r -> {
-            Thread t = new Thread(r, "grim-storage-recovery-sweep");
+            Thread t = new Thread(r, "AntiCheat-storage-recovery-sweep");
             t.setDaemon(true);
             return t;
         });
@@ -683,11 +683,11 @@ public final class DataStoreLifecycle implements StartableInitable, StoppableIni
             try {
                 long closed = registry.recoverStaleStartups(currentStartup, liveness);
                 if (closed > 0) {
-                    logger.warning("[grim-datastore] recovery sweep closed " + closed
+                    logger.warning("[AntiCheat-datastore] recovery sweep closed " + closed
                             + " open session(s) from stale startup rows");
                 }
             } catch (RuntimeException e) {
-                logger.log(Level.WARNING, "[grim-datastore] recovery sweep failed", e);
+                logger.log(Level.WARNING, "[AntiCheat-datastore] recovery sweep failed", e);
             }
         }
         // Fresh jitter on every tick keeps servers that booted together from sweeping in lockstep.
@@ -722,7 +722,7 @@ public final class DataStoreLifecycle implements StartableInitable, StoppableIni
             this.verboseRegistry = buildVerboseRegistry();
         } catch (RuntimeException e) {
             logger.log(Level.WARNING,
-                    "[grim-datastore] failed to initialise local verbose registry", e);
+                    "[AntiCheat-datastore] failed to initialise local verbose registry", e);
         }
     }
 
@@ -737,7 +737,7 @@ public final class DataStoreLifecycle implements StartableInitable, StoppableIni
                 } catch (IllegalArgumentException e) {
                     Path backup = file.resolveSibling(file.getFileName() + ".invalid-" + System.currentTimeMillis());
                     Files.move(file, backup, StandardCopyOption.REPLACE_EXISTING);
-                    logger.warning("[grim-datastore] invalid storage instance UUID in " + file
+                    logger.warning("[AntiCheat-datastore] invalid storage instance UUID in " + file
                             + "; moved it to " + backup + " and generated a new persistent id");
                 }
             }
@@ -755,7 +755,7 @@ public final class DataStoreLifecycle implements StartableInitable, StoppableIni
     }
 
     private void disableStorageAfterDuplicate() {
-        logger.warning("[grim-datastore] storage disabled for this boot because another live Grim startup "
+        logger.warning("[AntiCheat-datastore] storage disabled for this boot because another live AntiCheat startup "
                 + "is using this storage instance id. Runtime checks remain active.");
         if (heartbeatScheduler != null) {
             heartbeatScheduler.stop();
@@ -793,7 +793,7 @@ public final class DataStoreLifecycle implements StartableInitable, StoppableIni
         stopDuplicateWarning();
         logger.warning(message);
         duplicateWarningExecutor = Executors.newSingleThreadScheduledExecutor(r -> {
-            Thread t = new Thread(r, "grim-storage-duplicate-warning");
+            Thread t = new Thread(r, "AntiCheat-storage-duplicate-warning");
             t.setDaemon(true);
             return t;
         });
@@ -849,12 +849,12 @@ public final class DataStoreLifecycle implements StartableInitable, StoppableIni
                         || b.getType() == BsonBinarySubType.UUID_STANDARD.getValue())
                         && b.getData().length == 16) continue;
                 String idClass = id == null ? "null" : id.getClass().getSimpleName();
-                logger.warning(() -> "[grim-datastore] " + coll + " first-doc _id is "
+                logger.warning(() -> "[AntiCheat-datastore] " + coll + " first-doc _id is "
                         + idClass + ", expected UUID-shaped binary -"
                         + " entity migration will not handle this row correctly."
                         + " Halt and inspect before proceeding if this is unexpected.");
             } catch (RuntimeException e) {
-                logger.fine(() -> "[grim-datastore] _id sanity probe failed for " + coll
+                logger.fine(() -> "[AntiCheat-datastore] _id sanity probe failed for " + coll
                         + ": " + e.getMessage());
             }
         }
@@ -864,11 +864,11 @@ public final class DataStoreLifecycle implements StartableInitable, StoppableIni
         for (Backend v2 : activeBackends) {
             try { v2.flush(); }
             catch (Exception e) {
-                logger.log(Level.WARNING, "[grim-datastore] v2 flush failed for " + v2.id(), e);
+                logger.log(Level.WARNING, "[AntiCheat-datastore] v2 flush failed for " + v2.id(), e);
             }
             try { v2.close(); }
             catch (Exception e) {
-                logger.log(Level.WARNING, "[grim-datastore] v2 close failed for " + v2.id(), e);
+                logger.log(Level.WARNING, "[AntiCheat-datastore] v2 close failed for " + v2.id(), e);
             }
         }
         activeBackends.clear();
@@ -886,12 +886,12 @@ public final class DataStoreLifecycle implements StartableInitable, StoppableIni
                     if (playerIdentityRouted) {
                         links.add(new LocalCacheLink(store));
                     } else {
-                        logger.warning("[grim-datastore] local-cache name resolver disabled; "
+                        logger.warning("[AntiCheat-datastore] local-cache name resolver disabled; "
                                 + "missing player-identity route");
                     }
                 }
                 case "offline-mode-uuid" -> links.add(new OfflineModeUuidLink());
-                default -> logger.warning("[grim-datastore] unknown name-resolver link: " + id);
+                default -> logger.warning("[AntiCheat-datastore] unknown name-resolver link: " + id);
             }
         }
         return new NameResolverChain(links);
@@ -912,11 +912,11 @@ public final class DataStoreLifecycle implements StartableInitable, StoppableIni
 
     private void startMaintenance(Path dataFolder) {
         if (maintenanceWorker != null && !maintenanceWorker.isTerminated()) {
-            logger.warning("[grim-datastore] previous maintenance worker still stopping; maintenance disabled until reload");
+            logger.warning("[AntiCheat-datastore] previous maintenance worker still stopping; maintenance disabled until reload");
             return;
         }
         maintenanceWorker = Executors.newSingleThreadExecutor(task -> {
-            Thread worker = new Thread(task, "grim-history-maintenance");
+            Thread worker = new Thread(task, "AntiCheat-history-maintenance");
             worker.setDaemon(true);
             return worker;
         });
@@ -959,9 +959,9 @@ public final class DataStoreLifecycle implements StartableInitable, StoppableIni
                     throw new IllegalStateException("Legacy migration reached its configured startup time limit");
                 }
             }, false);
-            logger.info("[grim-datastore] migrated " + result.violationsWritten() + " legacy violations, source retained");
+            logger.info("[AntiCheat-datastore] migrated " + result.violationsWritten() + " legacy violations, source retained");
         } catch (SQLException | BackendException | RuntimeException e) {
-            logger.log(Level.WARNING, "[grim-datastore] legacy migration stopped, source retained", e);
+            logger.log(Level.WARNING, "[AntiCheat-datastore] legacy migration stopped, source retained", e);
         }
     }
 
@@ -971,7 +971,7 @@ public final class DataStoreLifecycle implements StartableInitable, StoppableIni
     }
 
     public synchronized void reload() {
-        logger.info("[grim-datastore] /grim reload: tearing down datastore...");
+        logger.info("[AntiCheat-datastore] /grim reload: tearing down datastore...");
         close();
         start();
     }
@@ -1027,7 +1027,7 @@ public final class DataStoreLifecycle implements StartableInitable, StoppableIni
         maintenanceWorker.shutdownNow();
         try {
             if (!maintenanceWorker.awaitTermination(config.writePath().shutdownDrainTimeoutMs(), TimeUnit.MILLISECONDS)) {
-                logger.warning("[grim-datastore] history maintenance did not stop within the shutdown timeout");
+                logger.warning("[AntiCheat-datastore] history maintenance did not stop within the shutdown timeout");
             }
         } catch (InterruptedException interrupted) {
             Thread.currentThread().interrupt();
@@ -1057,22 +1057,22 @@ public final class DataStoreLifecycle implements StartableInitable, StoppableIni
     private void shutdownInstanceRegistry() {
         if (instanceRegistry == null || startupId == null || config == null) return;
         if (ownershipGate.enforced() && !ownershipGate.allowWrites()) {
-            logger.warning("[grim-datastore] skipping startup/session shutdown writes because DB ownership is no longer held");
+            logger.warning("[AntiCheat-datastore] skipping startup/session shutdown writes because DB ownership is no longer held");
             return;
         }
         // Session events still queued in the ring must land before the set-based close, or they reopen the row.
         int queued = dataStore.drain(config.writePath().shutdownDrainTimeoutMs());
-        if (queued > 0) logger.warning("[grim-datastore] " + queued + " queued write(s) did not land before the session close");
+        if (queued > 0) logger.warning("[AntiCheat-datastore] " + queued + " queued write(s) did not land before the session close");
         long now = dbNowBestEffort();
         try {
             long closed = instanceRegistry.closeCurrentStartup(startupId, now);
             if (closed > 0) {
-                logger.info("[grim-datastore] closed " + closed
+                logger.info("[AntiCheat-datastore] closed " + closed
                         + " still-open session(s) for this server startup");
             }
         } catch (RuntimeException e) {
             logger.log(Level.WARNING,
-                    "[grim-datastore] failed to close sessions for this server startup", e);
+                    "[AntiCheat-datastore] failed to close sessions for this server startup", e);
         }
     }
 
@@ -1081,7 +1081,7 @@ public final class DataStoreLifecycle implements StartableInitable, StoppableIni
         try {
             ownershipAdapter.closeOwnership(OWNERSHIP_STORE, instanceId, startupId, ownershipFence, reason);
         } catch (Exception e) {
-            logger.log(Level.WARNING, "[grim-datastore] failed to close server ownership row", e);
+            logger.log(Level.WARNING, "[AntiCheat-datastore] failed to close server ownership row", e);
         }
     }
 

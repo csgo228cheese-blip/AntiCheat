@@ -5,6 +5,7 @@ import ac.grim.grimac.api.AbstractCheck;
 import ac.grim.grimac.api.AbstractProcessor;
 import ac.grim.grimac.api.common.BasicReloadable;
 import ac.grim.grimac.checks.Check;
+import ac.grim.grimac.checks.ExternalCheck;
 import ac.grim.grimac.checks.impl.aim.AimDuplicateLook;
 import ac.grim.grimac.checks.impl.aim.AimModulo360;
 import ac.grim.grimac.checks.impl.aim.processor.AimProcessor;
@@ -22,6 +23,7 @@ import ac.grim.grimac.checks.impl.exploit.ExploitB;
 import ac.grim.grimac.checks.impl.groundspoof.NoFall;
 import ac.grim.grimac.checks.impl.inventory.*;
 import ac.grim.grimac.checks.impl.misc.ClientBrand;
+import ac.grim.grimac.checks.impl.misc.Freecam;
 import ac.grim.grimac.checks.impl.misc.GhostBlockMitigation;
 import ac.grim.grimac.checks.impl.misc.Post;
 import ac.grim.grimac.checks.impl.misc.TransactionOrder;
@@ -67,6 +69,9 @@ import org.jetbrains.annotations.NotNull;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.List;
+import java.util.Objects;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 public class CheckManager implements BasicReloadable {
@@ -74,6 +79,10 @@ public class CheckManager implements BasicReloadable {
     private static boolean inited;
     public final ClassToInstanceMap<AbstractProcessor> processors;
     public final Collection<AbstractCheck> checks;
+    // Copy-on-write so external plugins can add/remove their checks while the
+    // player is online without racing packet dispatch or the punishment reload.
+    private final List<AbstractCheck> mutableChecks;
+    private final GrimPlayer player;
 
     private final PreViaPacketReceiveListener[] preViaPacketReceiveListeners;
     private final PreViaPacketSendListener[] preViaPacketSendListeners;
@@ -90,6 +99,7 @@ public class CheckManager implements BasicReloadable {
     private final PostPredictionListener[] postPredictionListeners;
 
     public CheckManager(@NotNull GrimPlayer player) {
+        this.player = player;
         // TODO: migrate all packet listeners to pre-via
         processors = new ImmutableClassToInstanceMap.Builder<AbstractProcessor>()
                 // processors that must run before checks
@@ -112,6 +122,7 @@ public class CheckManager implements BasicReloadable {
                 .put(PacketWorldBorder.class, new PacketWorldBorder(player))
                 .put(TeamHandler.class, new TeamHandler(player))
                 .put(ClientBrand.class, new ClientBrand(player))
+                .put(Freecam.class, new Freecam(player))
 
                 // aim
                 .put(AimModulo360.class, new AimModulo360(player))
@@ -291,7 +302,7 @@ public class CheckManager implements BasicReloadable {
                 .put(SetbackBlocker.class, new SetbackBlocker(player)) // Must be last class otherwise we can't check while blocking packets
                 .build();
 
-        ArrayList<AbstractCheck> checks = new ArrayList<>();
+        List<AbstractCheck> checks = new CopyOnWriteArrayList<>();
         ArrayList<PreViaPacketReceiveListener> preViaPacketReceiveListeners = new ArrayList<>();
         ArrayList<PreViaPacketSendListener> preViaPacketSendListeners = new ArrayList<>();
         ArrayList<PacketReceiveListener> packetReceiveListeners = new ArrayList<>();
@@ -327,7 +338,8 @@ public class CheckManager implements BasicReloadable {
             if (processor instanceof PostFlyingBlockBreakListener postFlyingBlockBreakListener) postFlyingBlockBreakListeners.add(postFlyingBlockBreakListener);
         }
 
-        checks.trimToSize();
+        checks.addAll(GrimAPI.INSTANCE.getExternalCheckManager().createChecks(player));
+        this.mutableChecks = checks;
         this.checks = Collections.unmodifiableCollection(checks);
         this.preViaPacketReceiveListeners = preViaPacketReceiveListeners.toArray(new PreViaPacketReceiveListener[preViaPacketReceiveListeners.size()]);
         this.preViaPacketSendListeners = preViaPacketSendListeners.toArray(new PreViaPacketSendListener[preViaPacketSendListeners.size()]);
@@ -356,6 +368,45 @@ public class CheckManager implements BasicReloadable {
                 }
             }
         });
+    }
+
+    /**
+     * Attaches a dynamically registered external check to this player. Safe to
+     * call while packets are being processed.
+     */
+    public void addExternalCheck(final @NotNull AbstractCheck check) {
+        Objects.requireNonNull(check, "check");
+        if (check instanceof ExternalCheck external) {
+            for (AbstractCheck existing : mutableChecks) {
+                if (existing instanceof ExternalCheck current
+                        && current.getStableKey().equals(external.getStableKey())) {
+                    return; // already attached
+                }
+            }
+        }
+        mutableChecks.add(check);
+        reloadPunishmentGroups();
+    }
+
+    /**
+     * Removes an external check by its stable key.
+     *
+     * @return {@code true} when an instance was removed
+     */
+    public boolean removeExternalCheck(final @NotNull String checkId) {
+        Objects.requireNonNull(checkId, "checkId");
+        boolean removed = mutableChecks.removeIf(check -> check instanceof ExternalCheck external
+                && external.getStableKey().equals(checkId));
+        if (removed) reloadPunishmentGroups();
+        return removed;
+    }
+
+    private void reloadPunishmentGroups() {
+        if (player.punishmentManager == null) return;
+        var config = GrimAPI.INSTANCE.getConfigManager().getConfig();
+        if (config != null) {
+            player.punishmentManager.reload(config);
+        }
     }
 
     @Override

@@ -77,7 +77,7 @@ final class V2InstanceRegistry {
                 null,
                 verboseManifest);
         writeStartup(current);
-        String message = "[grim-datastore] storage startup claimed: serverName='" + serverName
+        String message = "[AntiCheat-datastore] storage startup claimed: serverName='" + serverName
                 + "' instanceId=" + instanceId
                 + " startupId=" + startupId
                 + " fence=" + fence + ".";
@@ -114,7 +114,7 @@ final class V2InstanceRegistry {
         long closed = closeOpenSessions(startup.startupId(), null);
         markStartupClosed(startup, lastSeenEpochMs, "stale");
         if (closed > 0) {
-            logger.warning("[grim-datastore] recovered startupId=" + startup.startupId()
+            logger.warning("[AntiCheat-datastore] recovered startupId=" + startup.startupId()
                     + " serverName='" + startup.serverName() + "' and closed " + closed + " open session(s).");
         }
         return closed;

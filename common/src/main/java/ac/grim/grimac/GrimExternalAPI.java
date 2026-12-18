@@ -6,6 +6,8 @@ import ac.grim.grimac.api.alerts.AlertManager;
 import ac.grim.grimac.api.config.ConfigManager;
 import ac.grim.grimac.api.event.EventBus;
 import ac.grim.grimac.api.event.events.GrimReloadEvent;
+import ac.grim.grimac.api.external.ExternalCheckApi;
+import ac.grim.grimac.api.external.ExternalCheckDefinition;
 import ac.grim.grimac.api.plugin.GrimPlugin;
 import ac.grim.grimac.api.storage.backend.BackendRegistry;
 import ac.grim.grimac.manager.config.ConfigManagerFileImpl;
@@ -20,6 +22,7 @@ import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.Collection;
 import java.util.Map;
 import java.util.Properties;
 import java.util.UUID;
@@ -28,7 +31,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
 
 // This is used for grim's external API. It has its own class just for organization.
-public class GrimExternalAPI implements GrimAbstractAPI, ConfigReloadObserver, StartableInitable {
+public class GrimExternalAPI implements GrimAbstractAPI, ExternalCheckApi, ConfigReloadObserver, StartableInitable {
 
     // Holder class — GrimExternalAPI is constructed inside GrimAPI's ctor,
     // so a plain static-final would see a null GrimAPI.INSTANCE. Holder
@@ -249,5 +252,25 @@ public class GrimExternalAPI implements GrimAbstractAPI, ConfigReloadObserver, S
         // static variables
         staticReplacements.put("%prefix%", MessageUtil.translateAlternateColorCodes('&', GrimAPI.INSTANCE.getConfigManager().getPrefix()));
         staticReplacements.putIfAbsent("%grim_version%", getGrimVersion());
+    }
+
+    @Override
+    public void register(final @NotNull ExternalCheckDefinition definition) {
+        api.getExternalCheckManager().register(definition);
+    }
+
+    @Override
+    public boolean unregister(final @NotNull String checkId) {
+        return api.getExternalCheckManager().unregister(checkId);
+    }
+
+    @Override
+    public boolean flag(final @NotNull UUID playerId, final @NotNull String checkId, final @NotNull String verbose) {
+        return api.getExternalCheckManager().flag(playerId, checkId, verbose);
+    }
+
+    @Override
+    public @NotNull Collection<ExternalCheckDefinition> getRegisteredChecks() {
+        return api.getExternalCheckManager().getRegisteredChecks();
     }
 }

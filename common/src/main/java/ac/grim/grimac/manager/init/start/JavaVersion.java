@@ -28,8 +28,8 @@ public class JavaVersion implements StartableInitable {
 
         if (version < 17) {
             LogUtil.warn("You are running an outdated Java version, please update it to at least Java 17 (your version is " + javaVersion + ").");
-            LogUtil.warn("GrimAC will no longer support this version of Java in a future release.");
-            LogUtil.warn("See https://github.com/GrimAnticheat/Grim/wiki/Updating-to-Java-17 for more information.");
+            LogUtil.warn("AntiCheat will no longer support this version of Java in a future release.");
+            LogUtil.warn("See https://adoptium.net/installation/ for more information.");
         }
     }
 }

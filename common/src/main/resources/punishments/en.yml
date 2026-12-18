@@ -113,7 +113,7 @@ Punishments:
     commands:
       - "20:40 [alert]"
       - "1:1 [log]"
-  # As of 2.2.10, there are no AutoClicker checks and this is a placeholder. Grim will include AutoClicker checks in the future.
+  # As of 2.2.10, there are no AutoClicker checks and this is a placeholder. AntiCheat will include AutoClicker checks in the future.
   Autoclicker:
     remove-violations-after: 300
     checks:
@@ -148,3 +148,12 @@ Punishments:
       - "15:10 [webhook]"
       - "15:10 [proxy]"
       - "15:10 [log]"
+  Freecam:
+    remove-violations-after: 300
+    checks:
+      - "Freecam"
+    commands:
+      - "1:0 [alert]"
+      - "1:0 [log]"
+      - "3:3 [webhook]"
+      - "3:3 [proxy]"

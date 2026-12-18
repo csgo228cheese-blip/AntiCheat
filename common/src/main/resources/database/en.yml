@@ -1,5 +1,5 @@
 # ===========================================================================
-#  Grim datastore
+#  AntiCheat datastore
 #
 #  Routes the DataStore categories (violation / session / player-identity /
 #  setting) to backends configured in databases/<backend-id>.yml.
@@ -56,7 +56,7 @@ database:
     enforce-persistent-uuid-ownership: true
     # Options:
     # - disable-storage: keep checks running but disable DB writes for this boot.
-    # - fail-startup: fail Grim storage startup on a live duplicate UUID.
+    # - fail-startup: fail AntiCheat storage startup on a live duplicate UUID.
     # - allow-unsafe: expert-only; bypasses ownership enforcement.
     duplicate-persistent-uuid-action: disable-storage
     # If an outage expires the lease, retry ownership at this interval.

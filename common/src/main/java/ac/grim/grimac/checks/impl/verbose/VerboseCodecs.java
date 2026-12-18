@@ -23,7 +23,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.List;
 
 /**
- * Grim's verbose template tags plus the write-side value encoders that pair
+ * AntiCheat's verbose template tags plus the write-side value encoders that pair
  * with them. Registered once; checks declare templates referencing these tag
  * names and write values through the matching {@code VerboseCodecs.x(...)}
  * encoder.

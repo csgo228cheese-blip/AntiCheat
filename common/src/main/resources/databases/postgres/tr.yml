@@ -1,7 +1,7 @@
 # ===========================================================================
 #  Postgres backend ayarları.
 #
-#  Postgres çoklu sunuculu kurulumları destekler (birden çok Grim
+#  Postgres çoklu sunuculu kurulumları destekler (birden çok AntiCheat
 #  instance'ı tek bir merkezi DB'ye yazar). Çalışma zamanında Postgres
 #  JDBC sürücüsünü gerektirir; sürücü yoksa backend başlangıçta kendini
 #  devre dışı bırakır ve buraya yönlenen routing fallback'ine düşer.
@@ -23,7 +23,7 @@ postgres:
   # HikariCP connection pool settings. These only apply to SQL backends
   # that use Hikari internally.
   pool-settings:
-    # Maximum physical database connections this Grim instance can keep open.
+    # Maximum physical database connections this AntiCheat instance can keep open.
     maximum-pool-size: 5
     # Minimum idle connections kept warm. Keep equal to maximum-pool-size
     # for a fixed-size pool, or lower it if your database has tight limits.

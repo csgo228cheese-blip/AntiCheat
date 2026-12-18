@@ -287,7 +287,7 @@ public class GrimPlayer implements GrimUser {
     public boolean noModifyPacketPermission;
     public boolean noSetbackPermission;
     // This variable is for support with test servers that want to be able to disable grim
-    // Grim disabler 2022 still working!
+    // AntiCheat disabler 2022 still working!
     public boolean disableGrim;
     public final @NotNull ArrayDeque<@NotNull Movement> movementThisTick = new ArrayDeque<>(8);
     public final @NotNull List<@NotNull Movement> finalMovementsThisTick = new ObjectArrayList<>();

@@ -9,7 +9,7 @@ import java.util.Locale;
 
 /**
  * Centralised registry of {@link ConfigUpdater.Spec} instances for every
- * Grim config file. Each yml file owns:
+ * AntiCheat config file. Each yml file owns:
  *
  * <ul>
  *   <li>a {@code config-flavor} marker (V2 / V3) that the updater rejects on
@@ -42,7 +42,7 @@ public final class GrimConfigSpecs {
     /**
      * Spec for the main {@code config.yml}.
      *
-     * <p>v9 → v10: migrates Grim 2.x's {@code history:} block out of
+     * <p>v9 → v10: migrates 2.x's {@code history:} block out of
      * config.yml and into the new {@code database.yml} + the matching
      * {@code databases/<id>.yml}. Pre-V2 operators had all DB settings
      * inline in config.yml; V2 splits the datastore config into its own

@@ -44,7 +44,7 @@ public class FabricAsyncScheduler implements AsyncScheduler {
         this.executor = Executors.newScheduledThreadPool(
                 Math.max(4, Runtime.getRuntime().availableProcessors() / 2),
                 runnable -> {
-                    Thread thread = new Thread(runnable, "Grim-Async-" + threadCount.incrementAndGet());
+                    Thread thread = new Thread(runnable, "AntiCheat-Async-" + threadCount.incrementAndGet());
                     thread.setDaemon(true);
                     return thread;
                 });

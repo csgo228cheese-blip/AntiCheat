@@ -1,7 +1,7 @@
 # ===========================================================================
 #  MySQL-backendinstellingen.
 #
-#  MySQL ondersteunt multi-server-deployments (meerdere Grim-instances die
+#  MySQL ondersteunt multi-server-deployments (meerdere AntiCheat-instances die
 #  naar één centrale DB schrijven). Vereist het MySQL Connector/J-stuur-
 #  programma in runtime; als de driver ontbreekt, schakelt het backend
 #  zichzelf uit bij het starten, logt een duidelijke fout, en routing dat
@@ -25,7 +25,7 @@ mysql:
   # HikariCP connection pool settings. These only apply to SQL backends
   # that use Hikari internally.
   pool-settings:
-    # Maximum physical database connections this Grim instance can keep open.
+    # Maximum physical database connections this AntiCheat instance can keep open.
     maximum-pool-size: 10
     # Minimum idle connections kept warm. Keep equal to maximum-pool-size
     # for a fixed-size pool, or lower it if your database has tight limits.
@@ -51,7 +51,7 @@ mysql:
   batch-flush-cap: 256
 
   # Overrides voor tabelnamen. Hernoem een van de zes logische stores
-  # zodat meerdere Grim-instances dezelfde MySQL-database kunnen delen of
+  # zodat meerdere AntiCheat-instances dezelfde MySQL-database kunnen delen of
   # om aan te sluiten bij een bestaande naamgevingsconventie. Defaults
   # hieronder.
   tables:

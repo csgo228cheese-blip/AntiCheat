@@ -1,0 +1,38 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # The version string is <baseVersion>-<branch>-<commit>; the branch name needs history.
+          fetch-depth: 0
+
+      - name: Set up Java 25
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: gradle
+
+      - name: Tests
+        run: ./gradlew :common:test :bukkit:test --no-daemon --console=plain
+
+      - name: Build plugin jar
+        run: ./gradlew :bukkit:shadowJar --no-daemon --console=plain
+
+      - name: Upload plugin jar
+        uses: actions/upload-artifact@v4
+        with:
+          name: AntiCheat
+          path: bukkit/build/libs/AntiCheat-bukkit-*.jar
+          if-no-files-found: error

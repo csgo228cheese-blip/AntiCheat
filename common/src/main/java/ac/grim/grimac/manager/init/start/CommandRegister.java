@@ -12,8 +12,8 @@ public record CommandRegister(CommandService service) implements StartableInitab
                 service.registerCommands();
             }
         } catch (RuntimeException t) {
-            // This is the ultimate safety net. If command registration fails, Grim keeps running.
-            LogUtil.error("Failed to register commands! Grim will run without command support.", t);
+            // This is the ultimate safety net. If command registration fails, AntiCheat keeps running.
+            LogUtil.error("Failed to register commands! AntiCheat will run without command support.", t);
         }
     }
 }

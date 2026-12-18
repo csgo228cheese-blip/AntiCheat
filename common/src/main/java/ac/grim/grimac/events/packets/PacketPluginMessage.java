@@ -33,7 +33,7 @@ public class PacketPluginMessage extends PacketListenerAbstract {
         if (usingProxy && CommonGrimArguments.WARN_ON_VIA_PROXY.value()) {
             LogUtil.warn(
                     user.getName() + " seems to have connected through a proxy running ViaVersion. "
-                            + "Having ViaVersion installed on the proxy is incompatible with GrimAC and causes many issues. "
+                            + "Having ViaVersion installed on the proxy is incompatible with AntiCheat and causes many issues. "
                             + "Please remove ViaVersion from your proxy server and install it on your backend servers instead."
             );
         }
