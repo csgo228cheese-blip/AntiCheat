@@ -162,6 +162,11 @@ public class WorldRayTrace {
 
     @Nullable
     public static HitData getNearestHitResult(GrimPlayer player, PacketEntity targetEntity, Vector3dm eyePos, Vector3dm lookVec) {
+        return getNearestHitResult(player, targetEntity, null, eyePos, lookVec);
+    }
+
+    @Nullable
+    public static HitData getNearestHitResult(GrimPlayer player, PacketEntity targetEntity, @Nullable SimpleCollisionBox targetBoxOverride, Vector3dm eyePos, Vector3dm lookVec) {
         double maxAttackDistance = player.compensatedEntities.self.getAttributeValue(Attributes.ENTITY_INTERACTION_RANGE);
         double maxBlockDistance = player.compensatedEntities.self.getAttributeValue(Attributes.BLOCK_INTERACTION_RANGE);
 
@@ -183,7 +188,9 @@ public class WorldRayTrace {
             // Yes, this is vanilla and not uncertainty.  All reach checks have this or they are wrong.
 
             if (entity.equals(targetEntity)) {
-                box = entity.getPossibleCollisionBoxes();
+                // When the caller has a hitbox snapshot from the attack packet, raytrace against that
+                // box: the entity may already have moved/teleported on a transaction ack since then.
+                box = targetBoxOverride != null ? targetBoxOverride.copy() : entity.getPossibleCollisionBoxes();
                 box.expand(player.checkManager.get(Reach.class).threshold);
                 // This is better than adding to the reach, as 0.03 can cause a player to miss their target
                 // Adds some more than 0.03 uncertainty in some cases, but a good trade off for simplicity
@@ -231,6 +238,13 @@ public class WorldRayTrace {
     public static @NotNull Pair<@NotNull Double, @Nullable HitData> didRayTraceHit(GrimPlayer player, PacketEntity targetEntity,
                                                                                     List<Pair<Vector3dm, Double>> possibleLookVecsAndEyeHeights,
                                                                                     double x, double y, double z) {
+        return didRayTraceHit(player, targetEntity, null, possibleLookVecsAndEyeHeights, x, y, z);
+    }
+
+    public static @NotNull Pair<@NotNull Double, @Nullable HitData> didRayTraceHit(GrimPlayer player, PacketEntity targetEntity,
+                                                                                    @Nullable SimpleCollisionBox targetBoxOverride,
+                                                                                    List<Pair<Vector3dm, Double>> possibleLookVecsAndEyeHeights,
+                                                                                    double x, double y, double z) {
         HitData firstObstruction = null;
         double firstObstructionDistanceSq = 0;
 
@@ -241,7 +255,7 @@ public class WorldRayTrace {
 
             Vector3dm eyes = new Vector3dm(x, y + eye, z);
             // this function is completely 0.03 aware
-            final HitData hitResult = getNearestHitResult(player, targetEntity, eyes, lookVec);
+            final HitData hitResult = getNearestHitResult(player, targetEntity, targetBoxOverride, eyes, lookVec);
 
             // If we hit the target entity, it's a valid hit
             if (hitResult instanceof EntityHitData && ((EntityHitData) hitResult).getEntity().equals(targetEntity)) {

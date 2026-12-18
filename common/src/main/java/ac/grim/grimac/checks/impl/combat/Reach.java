@@ -329,7 +329,7 @@ public class Reach extends Check implements PacketReceiveListener {
                 && !player.compensatedWorld.isNearHardEntity(player.boundingBox.copy().expand(4))) {
             // we can optimize didRayTraceHit more to only rayTrace up to the maximize distance of all rays that hit to the target...
             // I'm too lazy to do that and we don't need to optimize that much yet so...
-            final Pair<Double, HitData> hitResult = WorldRayTrace.didRayTraceHit(player, reachEntity, lookVecsAndEyeHeights, x, y, z);
+            final Pair<Double, HitData> hitResult = WorldRayTrace.didRayTraceHit(player, reachEntity, targetBoxSnapshot, lookVecsAndEyeHeights, x, y, z);
             HitData hitData = hitResult.second();
             // If the returned hit result was NOT the target entity we flag the check
             if (hitData instanceof EntityHitData
