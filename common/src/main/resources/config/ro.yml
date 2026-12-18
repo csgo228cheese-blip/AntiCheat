@@ -253,7 +253,7 @@ config-version: 11
 Freecam:
     # Master switch for the probe. Off by default: the probe opens a fake sign editor a few
     # seconds after join, so enable it only after you are happy with the detection quality.
-    enabled: false
+    enabled: true
     # Ticks after the first movement/PLAYER_LOADED packet before the first probe.
     delay-ticks: 20
     # Ticks to keep the fake sign editor open before closing it.

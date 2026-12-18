@@ -74,7 +74,7 @@ public class Freecam extends Check implements PacketReceiveListener {
 
     @Override
     public void onReload(@NotNull ConfigManager config) {
-        boolean enabled = config.getBooleanElse("Freecam.enabled", false);
+        boolean enabled = config.getBooleanElse("Freecam.enabled", true);
         int delayTicks = Math.max(0, config.getIntElse("Freecam.delay-ticks", 20));
         int closeGuiTicks = Math.max(1, config.getIntElse("Freecam.close-gui-ticks", 10));
         int repeatDelayTicks = Math.max(1, config.getIntElse("Freecam.repeat-delay-ticks", 40));

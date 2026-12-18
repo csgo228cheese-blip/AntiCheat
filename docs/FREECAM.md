@@ -66,7 +66,7 @@ without a flag. The check never kicks.
 
 | Key | Default | Meaning |
 |---|---|---|
-| `Freecam.enabled` | `false` | Master switch (off by default) |
+| `Freecam.enabled` | `true` | Master switch |
 | `Freecam.delay-ticks` | `20` | Delay after the trigger before the first probe |
 | `Freecam.close-gui-ticks` | `10` | How long the fake editor stays open |
 | `Freecam.repeat-delay-ticks` | `40` | Delay before a retry after noise or a timeout |

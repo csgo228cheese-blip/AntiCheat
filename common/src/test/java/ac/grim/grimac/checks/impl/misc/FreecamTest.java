@@ -564,12 +564,14 @@ class FreecamTest {
     }
 
     @Test
-    void probeIsDisabledByDefault() throws ReflectiveOperationException {
+    void probeIsEnabledByDefault() throws ReflectiveOperationException {
         Freecam check = newSpyCheck(defaultConfig());
+        VirtualScheduler scheduler = new VirtualScheduler();
 
         check.onPacketReceive(playerLoadedEvent());
-
-        verify(player, never()).runNettyTaskInMs(any(), anyInt());
+        verify(player, times(1)).runNettyTaskInMs(any(), anyInt());
+        scheduler.advanceTo(1000);
+        assertNotNull(check.pendingProbe());
     }
 
     @Test

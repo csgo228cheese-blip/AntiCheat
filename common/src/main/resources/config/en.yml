@@ -242,9 +242,9 @@ update-permission-ticks: -1
 # translatable component is shown briefly; vanilla clients answer with the fallback text,
 # while a client that knows the mod's translation key answers with its localized text.
 Freecam:
-    # Master switch for the probe. Off by default: the probe opens a fake sign editor a few
-    # seconds after join, so enable it only after you are happy with the detection quality.
-    enabled: false
+    # Master switch for the probe. On by default; the probe only opens a fake sign editor a few
+    # seconds after join (packet-only: nothing is placed in the world).
+    enabled: true
     # Ticks after the first movement/PLAYER_LOADED packet before the first probe.
     delay-ticks: 20
     # Ticks to keep the fake sign editor open before closing it.
