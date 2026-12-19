@@ -72,8 +72,9 @@ public class Timer extends Check implements PrePredictionPacketReceiveListener {
     }
 
     public void doCheck(final PacketReceiveEvent event) {
-        if (timerBalanceRealTime > System.nanoTime()) {
-            if (flag()) {
+        long now = System.nanoTime();
+        if (timerBalanceRealTime > now) {
+            if (canFlagTimer(now) && flag()) {
                 // Cancel the packet
                 if (shouldModifyPackets()) {
                     event.setCancelled(true);
@@ -90,6 +91,20 @@ public class Timer extends Check implements PrePredictionPacketReceiveListener {
         }
 
         limitFallBehind();
+    }
+
+    /**
+     * At most one timer violation per tick (50 ms of real time), shared by {@link Timer} and
+     * {@link TimerLimit}. A client frame hitch or a batched network read can deliver several tick
+     * packets in one millisecond; each packet still drains the balance, but one burst must not count
+     * as many violations and trigger an immediate setback.
+     */
+    protected boolean canFlagTimer(long now) {
+        if (now - player.lastTimerFlagNanos < 50_000_000L) {
+            return false;
+        }
+        player.lastTimerFlagNanos = now;
+        return true;
     }
 
     protected void limitFallBehind() {

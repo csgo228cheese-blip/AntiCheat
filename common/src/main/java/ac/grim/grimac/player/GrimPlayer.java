@@ -251,6 +251,8 @@ public class GrimPlayer implements GrimUser {
     public @MonotonicNonNull Vector3d bedPosition;
     public long lastBlockPlaceUseItem;
     public long lastBlockBreak;
+    /** Last time a timer check raised a violation, shared by Timer and TimerLimit (see Timer#canFlagTimer). */
+    public long lastTimerFlagNanos;
     public final @NotNull AtomicInteger cancelledPackets = new AtomicInteger(0);
     public @NotNull MainSupportingBlockData mainSupportingBlockData = MainSupportingBlockData.AIR_OFF_GROUND;
     public final @NotNull Object2DoubleMap<FluidTag> fluidHeight = new Object2DoubleArrayMap<>(2);

@@ -21,9 +21,11 @@ public class TimerLimit extends Timer {
     @Override
     public void doCheck(final PacketReceiveEvent event) {
         // 1:1 with Timer minus cancelling the packet
-        if (timerBalanceRealTime > System.nanoTime()) {
-            // If timer check already flagged, don't flag.
-            if (!event.isCancelled()) {
+        long now = System.nanoTime();
+        if (timerBalanceRealTime > now) {
+            // If timer check already flagged, don't flag. A single packet burst raises one violation
+            // at most; canFlagTimer() shares the per-tick cooldown with Timer.
+            if (!event.isCancelled() && canFlagTimer(now)) {
                 if (flag() && shouldSetback()) {
                     player.getSetbackTeleportUtil().executeNonSimulatingSetback();
                 }
