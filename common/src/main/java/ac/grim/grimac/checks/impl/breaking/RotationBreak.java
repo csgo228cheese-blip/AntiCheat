@@ -24,7 +24,7 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 
-@CheckData(name = "RotationBreak", stableKey = "grim.breaking.rotation_break", description = "Tried to break a block without looking at it", experimental = true)
+@CheckData(name = "RotationBreak", stableKey = "grim.breaking.rotation_break", description = "Tried to break a block without looking at it")
 public class RotationBreak extends Check implements BlockBreakListener, PostFlyingBlockBreakListener {
     private static final Verbose V = Verbose.of("[pre-flying|post-flying], action={digging}");
 
@@ -69,9 +69,7 @@ public class RotationBreak extends Check implements BlockBreakListener, PostFlyi
             }
         }
 
-        if (ignorePost) {
-            ignorePost = false;
-        }
+        ignorePost = false;
     }
 
     private boolean didRayTraceHit(BlockBreak blockBreak) {
@@ -97,8 +95,9 @@ public class RotationBreak extends Check implements BlockBreakListener, PostFlyi
         // End checking if the player is in the block
 
         List<Vector3f> possibleLookDirs = new ArrayList<>(Arrays.asList(
+                new Vector3f(player.yaw, player.pitch, 0),
                 new Vector3f(player.lastYaw, player.pitch, 0),
-                new Vector3f(player.yaw, player.pitch, 0)
+                new Vector3f(player.yaw, player.lastPitch, 0)
         ));
 
         // 1.9+ players could be a tick behind because we don't get skipped ticks

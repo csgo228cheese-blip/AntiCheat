@@ -138,6 +138,36 @@ internal scoring group. `Freecam`: alert/log at 1:0, webhook/proxy at 3:3 (`puni
 
 ---
 
+## RotationBreak — breaking a block while looking away (anti-freecam)
+
+GrimAC ships `RotationBreak` next to `RotationPlace`, but it was marked `experimental`, so with the
+default `experimental-checks: false` it never flagged and freecam users could mine blocks behind their
+back with impunity while placing blocks was already caught.
+
+**What it does.** On every digging packet (`START_DIGGING` / `FINISHED_DIGGING`) the check ray-traces from
+all possible eye heights and all plausible look vectors (current and previous yaw/pitch, including the
+cross combinations). The first miss is flagged on the post-flying evaluation, which uses the rotation of
+the flying packet that follows the digging packet; after a confirmed miss the next digging packet is
+cancelled (`shouldModifyPackets`), so repeated attempts do not break the block at all.
+
+**What it stops.** Freecam and "rotation" cheats that break blocks outside the crosshair — the same
+advantage `RotationPlace` removes for block placement.
+
+**Parity with RotationPlace.** Same buffer and post-flying decision order, same eye-height handling, same
+`pre-flying` / `post-flying` verbose tags; the digging action is added to the verbose payload as
+`action={digging}`.
+
+**False-positive risk.** Low on a vanilla client: the block being mined is under the crosshair at the
+moment the digging packet is sent, and both the current and the previous rotation are accepted. Clients
+with very aggressive mouse smoothing or a rotation-changing macro are the remaining edge, so keep the
+`Misc` group (which contains `Break`) on alert/log first. Removing the `Break` entry from
+`punishments.yml` disables the check again.
+
+**Punishment group.** The `Misc` group matches it through its `Break` entry
+(`checks: [..., "Break", ...]`), so it inherits the existing alert/log/webhook thresholds.
+
+---
+
 ## ExternalCheckApi — public contract for external checks
 
 A plugin can register its own checks and report violations through the same pipeline as built-in

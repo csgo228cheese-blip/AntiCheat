@@ -6,6 +6,13 @@
   `probe-distance` (default 16) blocks away horizontally at the bottom of the world (`minHeight + 2`).
   The probe remains packet-only — no real block, sign or barrier is ever written to the world.
 * New `Freecam.probe-distance` setting (clamped to 8..64).
+* `RotationBreak` is now a stable check instead of `experimental`, so breaking a block outside the
+  crosshair (freecam / rotation cheats) is flagged with the default `experimental-checks: false`, exactly
+  like `RotationPlace` already handles block placement. The ray-trace now also accepts the
+  current-yaw/previous-pitch combination, and a unit test covers in-front (no flag), behind-the-back
+  (flag) and the buffered cancellation of the next digging packet. Live check on Paper 1.21.11 with a
+  mineflayer bot: digging behind the back produced two `RotationBreak` violations, digging the block in
+  front produced none.
 
 ## 0.1.0
 
