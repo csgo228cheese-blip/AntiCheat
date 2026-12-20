@@ -10,10 +10,11 @@ alerts, violation levels, history and punishment commands.
 | Module | Responsibility |
 |---|---|
 | [AntiCore](https://github.com/csgo228cheese-blip/AntiCore) | Terrain cache, voxel ray tracing and visibility core shared by the visibility modules |
-| [AntiESP](https://github.com/csgo228cheese-blip/AntiESP) | Entity visibility: packet-level hiding with ray-traced line of sight |
 | [AntiFreecam](https://github.com/csgo228cheese-blip/AntiFreecam) | Terrain and block visibility for freecam users |
-| [AntiOre](https://github.com/csgo228cheese-blip/AntiOre) | Ore hiding: unseen ores are replaced with surrounding rock |
+| [AntiESP](https://github.com/csgo228cheese-blip/AntiESP) | Entity visibility: packet-level hiding with ray-traced line of sight |
+| [AntiXray](https://github.com/csgo228cheese-blip/AntiXray) | Ray-traced ore hiding: unseen ores are replaced with surrounding rock |
 | [AntiBaritone](https://github.com/csgo228cheese-blip/AntiBaritone) | Baritone and pathfinding-automation detection, reports through the external-check API |
+| [AntiScope](https://github.com/csgo228cheese-blip/AntiScope) | Client mod detection, device ids and persistent player statistics, reports through the external-check API |
 | **AntiCheat** (this repository) | Simulation anticheat: movement, combat, packet and inventory checks |
 
 ## Features
