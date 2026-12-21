@@ -124,6 +124,9 @@ public class PacketEntityReplication extends GrimProcessor implements PacketRece
 
     @Override
     public void onPacketSend(@NotNull PacketSendEvent event) {
+        // AntiESP/AntiCore may have cancelled this packet on an earlier listener; the client never
+        // receives it, so tracking it would desync the compensated entity state from the client.
+        if (event.isCancelled()) return;
         // ensure grim is the one that sent the transaction
         if ((event.getPacketType() == PacketType.Play.Server.PING || event.getPacketType() == PacketType.Play.Server.WINDOW_CONFIRMATION) && player.packetStateData.lastServerTransWasValid) {
             despawnedEntitiesThisTransaction.clear();

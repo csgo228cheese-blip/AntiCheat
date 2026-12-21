@@ -91,6 +91,7 @@ runs on that player's netty thread, exactly as upstream.
 | External checks | `api/external/ExternalCheckApi.java`, `ExternalCheckDefinition.java`, `checks/ExternalCheck.java`, `manager/ExternalCheckManager.java` |
 | Migration | `bukkit/.../migration/LegacyDataFolderMigration.java` |
 | Branding | `messages/*.yml` prefix, plugin metadata in `bukkit/build.gradle.kts` |
+| Visibility link | `events/packets/PacketEntityReplication.java` skips cancelled outgoing packets and tracks AntiCore/AntiESP rewritten and synthetic packets |
 
 A check is a subclass of `Check` annotated with `@CheckData` (name, stable key, setback, description),
 registered in `CheckManager`, and enabled by a matching group in `punishments.yml`. It receives flags

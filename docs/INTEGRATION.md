@@ -6,8 +6,8 @@ independent plugins; the only shared runtime is PacketEvents.
 | Plugin | Relationship to AntiCheat |
 |---|---|
 | **AntiBaritone** | Reports accepted automation alerts through `ExternalCheckApi`; optional, detected at runtime |
-| **AntiCore** | No overlap: terrain cache, ray tracing and visibility resends for AntiESP/AntiFreecam/AntiOre |
-| **AntiESP / AntiFreecam / AntiOre** | No overlap: they hide entities, terrain and ores from the client; AntiCheat does not touch outgoing chunk packets |
+| **AntiCore** | Terrain cache, ray tracing and visibility resends, plus the player-information hiding/decoy service. AntiCheat does not depend on it, but reads its rewritten/synthetic outgoing packets through PacketEvents |
+| **AntiESP / AntiFreecam / AntiOre** | They hide entities, terrain and ores from the client. AntiCheat does not touch outgoing chunk packets, but its outgoing entity replication tracks AntiESP's final entity packet state |
 | **PlaceholderAPI / LuckPerms** | Optional integrations of the upstream core (`%grim_*` placeholders, cached permissions) |
 
 ## AntiBaritone
@@ -49,12 +49,17 @@ is in place; until then its own alerts stay visible.
 ## AntiCore and the visibility modules
 
 AntiCore is a Paper plugin that caches terrain, ray traces per player and resends chunk sections so that
-AntiESP, AntiFreecam and AntiOre can hide what a player cannot see. It works on outgoing chunk packets and
-its own async worker pool.
+AntiESP, AntiFreecam and AntiOre can hide what a player cannot see. It also owns the player-information
+hiding and decoy service used by AntiESP: stripped targets lose equipment/effects/attributes/status, and
+even visible players receive deterministic decoys (stack counts, enchantments, health, max-health/armor
+attributes) that preserve the vanilla item type and glint.
 
-AntiCheat never sends or rewrites chunk data, never hides entities and does not depend on AntiCore.
-Conversely, the visibility modules do not need AntiCheat: they run standalone and can be combined with it
-on the same server. Both use PacketEvents, which must be installed once as a server plugin.
+AntiCheat does not hide entities and does not depend on AntiCore at compile time, but it is partially
+linked through PacketEvents: AntiESP's gate runs at LOWEST priority, and AntiCore's synthetic packets are
+sent through the observed send path. AntiCheat's outgoing entity replication therefore sees the final
+client packet stream, and it ignores packets cancelled on earlier listeners so hidden/stripped entities
+do not desync its compensated state. Both sides remain usable standalone; they only share the PacketEvents
+runtime.
 
 Name collision to be aware of: the **AntiFreecam** plugin hides terrain from free-camera users, while the
 **Freecam** check inside AntiCheat detects that the mod is installed. They complement each other; neither
