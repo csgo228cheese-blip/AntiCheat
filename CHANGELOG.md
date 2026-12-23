@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+* **New `AutoRespawn` check:** flags `PERFORM_RESPAWN` before the vanilla death screen enables its
+  buttons (19 client ticks after death by default; `DeathScreen.tick` unlocks them at tick 20).
+  Time is counted in client ticks: `CLIENT_TICK_END` on 1.21.2+ clients and movement packets on
+  older ones, so latency/jitter does not shift the threshold. `doImmediateRespawn` sets
+  `showsDeathScreen = false` and is excluded; the timer resets on alive/respawn. Stable check
+  (`AutoRespawn.enabled`, `AutoRespawn.min-ticks` 1-20), alert-only punishment group (`[alert]`/`[log]`
+  at 1, `[webhook]`/`[proxy]` at 3) appended to existing `punishments.yml` files. Unit tests cover
+  boundaries, immediate respawn, resets, disabled check and older clients; live on Paper 1.21.11 with
+  a mineflayer bot: respawn after 0.3 s flagged with `ticks=6`, respawn after 1.4 s not flagged.
 * The Freecam probe no longer places its fake sign next to the player: it now targets a hidden spot
   `probe-distance` (default 16) blocks away horizontally at the bottom of the world (`minHeight + 2`).
   The probe remains packet-only — no real block, sign or barrier is ever written to the world.

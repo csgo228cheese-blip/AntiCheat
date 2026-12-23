@@ -317,3 +317,12 @@ Freecam:
           auto-punish: true
           expected:
               - "Meteor Client"
+
+AutoRespawn:
+    # The vanilla death screen enables its buttons only on the 20th tick. A client that
+    # sends PERFORM_RESPAWN earlier (AutoRespawn/Meteor/Wurst) is flagged by the AutoRespawn check.
+    enabled: true
+    # Client ticks after the death screen was shown; a respawn request earlier than this is flagged.
+    # Vanilla allows the button at tick 20, so 19 keeps a one-tick margin. Range 1-20.
+    min-ticks: 19
+

@@ -106,9 +106,13 @@ public class PacketPlayerRespawn extends PacketListenerAbstract {
                 player.latencyUtils.addRealTimeTask(player.lastTransactionSent.get(), () -> {
                     player.compensatedEntities.self.isDead = true;
                     player.checkManager.get(BadPacketsM.class).onDeath();
+                    player.checkManager.get(AutoRespawn.class).onDeathScreen();
                 });
             } else {
-                player.latencyUtils.addRealTimeTask(player.lastTransactionSent.get() + 1, () -> player.compensatedEntities.self.isDead = false);
+                player.latencyUtils.addRealTimeTask(player.lastTransactionSent.get() + 1, () -> {
+                    player.compensatedEntities.self.isDead = false;
+                    player.checkManager.get(AutoRespawn.class).onAlive();
+                });
             }
 
             event.getTasksAfterSend().add(player::sendTransaction);
@@ -172,6 +176,7 @@ public class PacketPlayerRespawn extends PacketListenerAbstract {
                 player.filterMojangStupidityOnMojangStupidity.zero();
 
                 player.checkManager.get(BadPacketsM.class).onRespawn();
+                player.checkManager.get(AutoRespawn.class).onRespawn();
 
                 final boolean keepTrackedData = this.hasFlag(respawn, KEEP_TRACKED_DATA);
 

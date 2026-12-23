@@ -137,7 +137,7 @@ public class ConfigManagerFileImpl implements ConfigManager, BasicReloadable {
             String after = ensureMissingPunishmentGroups(before);
             if (!after.equals(before)) {
                 Files.writeString(punishments.toPath(), after);
-                LogUtil.info("Added missing WallHit/EntityPierce/Inventory/Freecam punishment groups to punishments.yml");
+                LogUtil.info("Added missing WallHit/EntityPierce/Inventory/Freecam/AutoRespawn punishment groups to punishments.yml");
             }
         } catch (IOException e) {
             LogUtil.warn("Failed to add missing punishment groups: " + e);
@@ -212,6 +212,17 @@ public class ConfigManagerFileImpl implements ConfigManager, BasicReloadable {
                     remove-violations-after: 300
                     checks:
                       - "Freecam"
+                    commands:
+                      - "1:0 [alert]"
+                      - "1:0 [log]"
+                      - "3:3 [webhook]"
+                      - "3:3 [proxy]"
+                """);
+        PUNISHMENT_GROUPS.put("AutoRespawn", """
+                  AutoRespawn:
+                    remove-violations-after: 300
+                    checks:
+                      - "AutoRespawn"
                     commands:
                       - "1:0 [alert]"
                       - "1:0 [log]"

@@ -31,6 +31,7 @@ LuckPerms integration — plus the following ServerDev extensions:
 | **InventoryD** | Flags jumping or vehicle movement while a container is open |
 | **ExternalCheckApi** | Public `GrimAbstractAPI` extension: register checks, report flags, reuse alerts/VL/history/punishments |
 | **Freecam** | Translation-key probes that detect Freecam and Meteor Client (three Meteor keys) without touching the world |
+| **AutoRespawn** | Flags `PERFORM_RESPAWN` before the vanilla death screen enables its buttons (<19 client ticks after death; `doImmediateRespawn` excluded) |
 
 Combat rays use block **collision** shapes, not selection outlines, so grass and other non-colliding
 plants are not treated as walls. A snapshot of the target hitbox is taken at attack time, so teleporting
@@ -98,12 +99,15 @@ administrator usually touches:
 | `Reach.ignore-non-player-targets` | `false` | Run the ray-trace checks only against players |
 | `Freecam.enabled` | `true` | Master switch for the freecam probe |
 | `Freecam.probes` | Freecam + 3 Meteor keys | Translation keys, scores and thresholds |
+| `AutoRespawn.enabled` | `true` | Master switch for the early-respawn check |
+| `AutoRespawn.min-ticks` | `19` | Client ticks after the death screen before a respawn request stops being flagged (range 1-20) |
 | `<Check>.setbackvl` | per check | Violations before a setback is issued |
 | `<Check>.decay` | per check | Violation level removed per reward |
 
 `punishments.yml` maps check names to commands (`[alert]`, `[log]`, `[webhook]`, `[proxy]`, `kick`,
-`ban`). Groups for the fork's checks (`WallHit`, `EntityPierce`, `Inventory`, `Freecam`) are appended to
-an existing file on first load; nothing else in the file is rewritten.
+`ban`). Groups for the fork's checks (`WallHit`, `EntityPierce`, `Inventory`, `Freecam`, `AutoRespawn`)
+are appended to an existing file on first load; nothing else in the file is rewritten. `AutoRespawn`
+starts alert-only (`1:0 [alert]`, `1:0 [log]`, webhook/proxy at 3).
 
 `messages.yml` holds every player-facing string (`%prefix%` placeholder). The bundled default is
 `&bAntiCheat &8»`; an existing file keeps its own prefix until you edit it.

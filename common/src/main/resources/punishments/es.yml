@@ -154,3 +154,12 @@ Punishments:
       - "1:0 [log]"
       - "3:3 [webhook]"
       - "3:3 [proxy]"
+  AutoRespawn:
+    remove-violations-after: 300
+    checks:
+      - "AutoRespawn"
+    commands:
+      - "1:0 [alert]"
+      - "1:0 [log]"
+      - "3:3 [webhook]"
+      - "3:3 [proxy]"

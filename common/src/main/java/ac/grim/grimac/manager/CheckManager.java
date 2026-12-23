@@ -129,6 +129,7 @@ public class CheckManager implements BasicReloadable {
                 .put(AimDuplicateLook.class, new AimDuplicateLook(player))
 
                 // badpackets
+                .put(AutoRespawn.class, new AutoRespawn(player))
                 .put(BadPacketsA.class, new BadPacketsA(player))
                 .put(BadPacketsB.class, new BadPacketsB(player))
                 .put(BadPacketsC.class, new BadPacketsC(player))
