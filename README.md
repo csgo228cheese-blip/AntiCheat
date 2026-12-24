@@ -44,7 +44,8 @@ entities do not turn into false positives on the next movement packet.
 * Paper, Folia or a compatible fork, Minecraft 1.8–26.3; the `fabric` modules target Fabric on the same
   Minecraft range
 * PacketEvents 2.15.x installed as a server plugin (`packetevents-spigot-2.15.x.jar` in `plugins/`);
-  it is not bundled into AntiCheat
+  it is not bundled into AntiCheat. The jar is compiled against official 2.15.1 and also works with
+  newer 2.15.2 snapshots/patched builds (raw flying-flag access is looked up at runtime)
 * Optional: PlaceholderAPI, LuckPerms, ViaVersion/ViaBackwards/ViaRewind, Geyser/Floodgate
 
 ## Build

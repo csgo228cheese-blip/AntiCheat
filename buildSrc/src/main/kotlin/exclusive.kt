@@ -46,9 +46,10 @@ fun RepositoryHandler.grimPublicArtifacts() {
     val local = if (BuildConfig.mavenLocalOverride) mavenLocal() else null
     val releases = maven("https://maven.grim.ac/public/releases") { mavenContent { releasesOnly() } }
     val snapshots = maven("https://maven.grim.ac/public/snapshots") { mavenContent { snapshotsOnly() } }
+    val codemc = maven("https://repo.codemc.io/repository/maven-releases/") { mavenContent { releasesOnly() } }
     val legacy = maven("https://repo.grim.ac/snapshots")
     exclusiveContent {
-        forRepositories(*listOfNotNull(local, releases, snapshots, legacy).toTypedArray())
+        forRepositories(*listOfNotNull(local, releases, snapshots, codemc, legacy).toTypedArray())
         filter {
             includeGroup("ac.grim.grimac")
             includeGroup("com.github.retrooper")

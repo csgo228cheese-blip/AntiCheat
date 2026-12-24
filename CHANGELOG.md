@@ -9,7 +9,10 @@
   lite/default build split were removed, Adventure classes provided by PacketEvents are still
   excluded, and the jar is smaller (no PacketEvents under `shaded/`). If PacketEvents is missing,
   `GrimACBukkitLoaderPlugin` logs a readable message with install/download instructions and disables
-  itself instead of throwing an unresolved-dependency/NoClassDefFoundError.
+  itself instead of throwing an unresolved-dependency/NoClassDefFoundError. AntiCheat now compiles
+  against official PacketEvents 2.15.1; `BadPacketsW` reads/writes the raw flying flags through a
+  runtime `MethodHandle` lookup, so the same jar works with 2.15.1 (where those accessors do not
+  exist yet) and with newer 2.15.2 snapshots/patched builds that expose them.
 * **New `AutoRespawn` check:** flags `PERFORM_RESPAWN` before the vanilla death screen enables its
   buttons (19 client ticks after death by default; `DeathScreen.tick` unlocks them at tick 20).
   Time is counted in client ticks: `CLIENT_TICK_END` on 1.21.2+ clients and movement packets on
