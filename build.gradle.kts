@@ -2,9 +2,10 @@
  *          GrimAC Build Configuration
  *
  * Build Flags:
- * -PshadePE=true   - Enables 'lite' mode
  * -Prelocate=false - Adds 'no_relocate' modifier
  * -Prelease=true   - Removes commit/modifiers for release build
+ *
+ * PacketEvents is always an external server plugin and is never shaded into the jar.
  *
  * Logic in: buildSrc/versioning/BuildConfig.kt & VersionUtil.kt
  */
@@ -26,7 +27,7 @@ ext["git_org"] = System.getenv("GRIM_GIT_ORG") ?: "csgo228cheese-blip"
 ext["git_repo"] = System.getenv("GRIM_GIT_REPO") ?: "AntiCheat"
 
 println("Build configuration:")
-println("    shadePE            = ${BuildConfig.shadePE}")
+println("    packetEvents       = external (required server plugin)")
 println("    relocate           = ${BuildConfig.relocate}")
 println("    mavenLocalOverride = ${BuildConfig.mavenLocalOverride}")
 println("    release            = ${BuildConfig.release}")

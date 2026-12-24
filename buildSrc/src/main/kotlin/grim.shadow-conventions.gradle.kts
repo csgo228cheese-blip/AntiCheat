@@ -21,11 +21,7 @@ tasks.named<ShadowJar>("shadowJar") {
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
 
     if (BuildConfig.relocate) {
-        if (BuildConfig.shadePE) {
-            relocate("io.github.retrooper.packetevents", "ac.grim.grimac.shaded.packetevents-impl")
-            relocate("com.github.retrooper.packetevents", "ac.grim.grimac.shaded.packetevents")
-            relocate("net.kyori", "ac.grim.grimac.shaded.kyori") // use PE's built-in adventure instead when not shading PE
-        }
+        // PacketEvents and Adventure are supplied by the PacketEvents server plugin, so they stay unshaded and unrelocated.
         relocate("org.slf4j", "ac.grim.grimac.shaded.slf4j") // Required by HikariCP; slf4j-jdk14 ships beside it as the provider
         relocate("github.scarsz.configuralize", "ac.grim.grimac.shaded.configuralize")
         relocate("com.google.code.gson", "ac.grim.grimac.shaded.gson")

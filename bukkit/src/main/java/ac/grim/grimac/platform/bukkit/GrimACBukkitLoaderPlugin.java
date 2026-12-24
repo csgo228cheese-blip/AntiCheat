@@ -57,7 +57,9 @@ public final class GrimACBukkitLoaderPlugin extends JavaPlugin implements Platfo
     public static GrimACBukkitLoaderPlugin LOADER;
 
     private final LazyHolder<PlatformScheduler> scheduler = LazyHolder.simple(this::createScheduler);
-    private final LazyHolder<PacketEventsAPI<?>> packetEvents = LazyHolder.simple(() -> SpigotPacketEventsBuilder.build(this));
+    // Initialised in onLoad only after the PacketEvents plugin check, so the class can load without PacketEvents on the classpath.
+    private LazyHolder<PacketEventsAPI<?>> packetEvents;
+    private boolean missingPacketEvents;
     private final LazyHolder<BukkitSenderFactory> senderFactory = LazyHolder.simple(BukkitSenderFactory::new);
     private final LazyHolder<ItemResetHandler> itemResetHandler = LazyHolder.simple(BukkitItemResetHandler::new);
     private final LazyHolder<CommandService> commandService = LazyHolder.simple(this::createCommandService);
@@ -78,9 +80,26 @@ public final class GrimACBukkitLoaderPlugin extends JavaPlugin implements Platfo
 
     @Override
     public void onLoad() {
+        if (Bukkit.getPluginManager().getPlugin("packetevents") == null) {
+            missingPacketEvents = true;
+            logMissingPacketEvents();
+            return;
+        }
         LOADER = this;
+        packetEvents = LazyHolder.simple(() -> SpigotPacketEventsBuilder.build(this));
         LegacyDataFolderMigration.migrateIfNeeded(getDataFolder(), getLogger());
         GrimAPI.INSTANCE.load(this, this.getBukkitInitTasks());
+    }
+
+    private boolean packetEventsEnabled() {
+        org.bukkit.plugin.Plugin packetEvents = Bukkit.getPluginManager().getPlugin("packetevents");
+        return packetEvents != null && packetEvents.isEnabled();
+    }
+
+    private void logMissingPacketEvents() {
+        getLogger().severe("AntiCheat requires the PacketEvents plugin, but it is not installed or not enabled.");
+        getLogger().severe("Install packetevents-spigot-2.15.x.jar (or newer) into plugins/ and restart the server.");
+        getLogger().severe("Download: https://github.com/retrooper/packetevents/releases");
     }
 
     private Initable[] getBukkitInitTasks() {
@@ -99,11 +118,22 @@ public final class GrimACBukkitLoaderPlugin extends JavaPlugin implements Platfo
 
     @Override
     public void onEnable() {
+        if (missingPacketEvents || !packetEventsEnabled()) {
+            if (!missingPacketEvents) {
+                logMissingPacketEvents();
+                missingPacketEvents = true;
+            }
+            getServer().getPluginManager().disablePlugin(this);
+            return;
+        }
         GrimAPI.INSTANCE.start();
     }
 
     @Override
     public void onDisable() {
+        if (missingPacketEvents) {
+            return;
+        }
         GrimAPI.INSTANCE.stop();
     }
 
@@ -114,6 +144,9 @@ public final class GrimACBukkitLoaderPlugin extends JavaPlugin implements Platfo
 
     @Override
     public PacketEventsAPI<?> getPacketEvents() {
+        if (packetEvents == null) {
+            throw new IllegalStateException("PacketEvents is not installed");
+        }
         return packetEvents.get();
     }
 

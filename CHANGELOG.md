@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+* **PacketEvents is no longer bundled.** AntiCheat always uses the installed
+  `packetevents` server plugin (`packetevents-spigot-2.15.x.jar`); the shaded PacketEvents copy
+  (2.15.2+fd38b82-SNAPSHOT) is gone, which also removes duplicate decoders and one of the sources of
+  the `[packetevents] Disconnected null due to an invalid packet!` flood. The `-PshadePE` flag and
+  lite/default build split were removed, Adventure classes provided by PacketEvents are still
+  excluded, and the jar is smaller (no PacketEvents under `shaded/`). If PacketEvents is missing,
+  `GrimACBukkitLoaderPlugin` logs a readable message with install/download instructions and disables
+  itself instead of throwing an unresolved-dependency/NoClassDefFoundError.
 * **New `AutoRespawn` check:** flags `PERFORM_RESPAWN` before the vanilla death screen enables its
   buttons (19 client ticks after death by default; `DeathScreen.tick` unlocks them at tick 20).
   Time is counted in client ticks: `CLIENT_TICK_END` on 1.21.2+ clients and movement packets on

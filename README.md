@@ -43,8 +43,8 @@ entities do not turn into false positives on the next movement packet.
 * Java 25 to build from source
 * Paper, Folia or a compatible fork, Minecraft 1.8–26.3; the `fabric` modules target Fabric on the same
   Minecraft range
-* PacketEvents 2.15.x — bundled in the default jar; a lite build (`-PshadePE=false`) expects
-  `packetevents-spigot-2.15.x.jar` in `plugins/` instead
+* PacketEvents 2.15.x installed as a server plugin (`packetevents-spigot-2.15.x.jar` in `plugins/`);
+  it is not bundled into AntiCheat
 * Optional: PlaceholderAPI, LuckPerms, ViaVersion/ViaBackwards/ViaRewind, Geyser/Floodgate
 
 ## Build
@@ -65,17 +65,18 @@ joined with `\n`, while Windows keeps `\r\n`; unrelated to this fork).
 
 ## Install
 
-1. Put `AntiCheat-bukkit-<version>.jar` in `plugins/`. The default build bundles PacketEvents 2.15.2;
-   a lite build (`./gradlew :bukkit:shadowJar -PshadePE=false`) needs `packetevents-spigot-2.15.x.jar`
-   beside it instead.
+1. Put `packetevents-spigot-2.15.x.jar` and `AntiCheat-bukkit-<version>.jar` in `plugins/`.
+   AntiCheat uses the installed PacketEvents plugin and does not bundle its own copy; if PacketEvents
+   is missing, AntiCheat logs a readable `AntiCheat requires the PacketEvents plugin` message with the
+   install/download hint and disables itself instead of loading a second copy.
 2. Restart the server. Config, messages, punishments and the history database are created in
    `plugins/AntiCheat/`.
 3. Give staff `grim.alerts` (and `grim.verbose` for unbuffered output). The console receives alerts
    by default (`alerts.print-to-console`).
 
-**Upgrading from a GrimAC 2.0 install:** drop the new jar in and delete the old jar. Both the current
-GrimAC 2.0 Bukkit jars and the default AntiCheat build bundle PacketEvents, so there is no separate
-PacketEvents plugin to keep in sync. On the first start
+**Upgrading from a GrimAC 2.0 install:** drop the new jar in and delete the old jar, and make sure
+`packetevents-spigot-2.15.x.jar` is installed in `plugins/`. If an older AntiCheat jar was present,
+remove it so only one AntiCheat jar remains. On the first start
 AntiCheat moves `plugins/GrimAC` to `plugins/AntiCheat` — config, messages, punishments, `database.yml`,
 `databases/`, `dbs/` and `data/history.v1.db` are kept. The move is a single directory rename; if the filesystem
 cannot rename, the folder is copied through a staging directory and only then removed. Nothing is

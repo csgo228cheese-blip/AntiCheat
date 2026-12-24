@@ -55,7 +55,7 @@ tasks {
             "git_branch" to rootProject.ext["git_branch"],
             "git_repo" to rootProject.ext["git_repo"],
             "git_org" to rootProject.ext["git_org"],
-            "build_shade_pe" to BuildConfig.shadePE,
+            "build_shade_pe" to false,
             "build_relocate" to BuildConfig.relocate,
             "build_release" to BuildConfig.release,
         )

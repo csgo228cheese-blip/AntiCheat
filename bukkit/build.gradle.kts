@@ -1,5 +1,4 @@
 import net.minecrell.pluginyml.bukkit.BukkitPluginDescription.Permission
-import versioning.BuildConfig
 import java.util.zip.ZipFile
 
 plugins {
@@ -44,15 +43,13 @@ val liteSharedLibraries by configurations.creating {
     isTransitive = false
 }
 val liteCatalog = extensions.getByType<VersionCatalogsExtension>().named("libs")
-if (!BuildConfig.shadePE) {
-    val adventureVersion = liteCatalog.findVersion("adventure").get().requiredVersion
-    val examinationVersion = liteCatalog.findVersion("examination").get().requiredVersion
-    for (module in listOf("adventure-api", "adventure-key", "adventure-nbt")) {
-        dependencies.add(liteSharedLibraries.name, "net.kyori:$module:$adventureVersion")
-    }
-    for (module in listOf("examination-api", "examination-string")) {
-        dependencies.add(liteSharedLibraries.name, "net.kyori:$module:$examinationVersion")
-    }
+val adventureVersion = liteCatalog.findVersion("adventure").get().requiredVersion
+val examinationVersion = liteCatalog.findVersion("examination").get().requiredVersion
+for (module in listOf("adventure-api", "adventure-key", "adventure-nbt")) {
+    dependencies.add(liteSharedLibraries.name, "net.kyori:$module:$adventureVersion")
+}
+for (module in listOf("examination-api", "examination-string")) {
+    dependencies.add(liteSharedLibraries.name, "net.kyori:$module:$examinationVersion")
 }
 
 val liteSharedPrefixes = listOf(
@@ -98,17 +95,17 @@ fun liteSharedProviderClassEntries(): Set<String> {
     return entries
 }
 
+// Resolve the Adventure classes supplied by PacketEvents once, so shadowJar stays configuration-cache safe.
+val sharedProviderFiles = liteSharedProviderFiles()
+val sharedProviderClassEntries = liteSharedProviderClassEntries()
 
 dependencies {
     compileOnly(libs.paper.api)
     compileOnly(libs.placeholderapi)
     compileOnly(libs.luckperms)
 
-    if (BuildConfig.shadePE) {
-        implementation(libs.packetevents.spigot)
-    } else {
-        compileOnly(libs.packetevents.spigot)
-    }
+    // PacketEvents is provided at runtime by its own server plugin (plugins/packetevents-spigot-*.jar).
+    compileOnly(libs.packetevents.spigot)
     implementation(libs.cloud.paper)
     implementation(libs.adventure.platform.bukkit)
     implementation(libs.grim.bukkit.internal)
@@ -133,11 +130,10 @@ bukkit {
     apiVersion = "1.13"
     foliaSupported = true
 
-    if (!BuildConfig.shadePE) {
-        depend = listOf("packetevents")
-    }
-
+    // PacketEvents is checked in GrimACBukkitLoaderPlugin.onLoad/onEnable so a missing
+    // installation prints an actionable message instead of an unresolved dependency error.
     softDepend = listOf(
+        "packetevents",
         "ProtocolLib",
         "ProtocolSupport",
         "Essentials",
@@ -269,20 +265,9 @@ tasks {
     shadowJar {
         exclude("META-INF/services/javax.annotation.processing.Processor")
 
-        if (!BuildConfig.shadePE) {
-            inputs.files(provider { liteSharedProviderFiles() }).withPropertyName("liteSharedProviders")
-            exclude {
-                val path = it.path
-                path.endsWith(".class") && path in liteSharedProviderClassEntries()
-            }
-
-            doFirst {
-                logger.lifecycle(
-                    "Excluding ${liteSharedProviderClassEntries().size} shared class entries supplied by PacketEvents: " +
-                        liteSharedProviderFiles().joinToString { it.name }
-                )
-            }
-        }
+        inputs.files(sharedProviderFiles).withPropertyName("sharedProviders")
+        // Exact path patterns avoid a script-object lambda, keeping the task configuration-cache safe.
+        exclude(*sharedProviderClassEntries.toTypedArray())
 
         manifest {
             attributes["paperweight-mappings-namespace"] = "mojang"

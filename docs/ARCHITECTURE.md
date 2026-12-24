@@ -12,10 +12,11 @@ storage layer are unchanged; the fork adds checks, one public API and one startu
 | `fabric` | Fabric entry points: `shared` (common Fabric glue), `intermediary` (1.16.1–1.21.11 mappings), `official` (26.1 and 26.4 Mojang mappings) |
 
 The published artifact is the shaded Bukkit jar:
-`bukkit/build/libs/AntiCheat-bukkit-<version>.jar`. The default build shades and relocates PacketEvents,
-Adventure and the other dependencies (`org.incendo`, `com.google.code.gson`, `com.zaxxer`, …); the lite
-build (`-PshadePE=false`) leaves PacketEvents to the server plugin and excludes the Adventure classes
-PacketEvents provides, the same way upstream does.
+`bukkit/build/libs/AntiCheat-bukkit-<version>.jar`. PacketEvents and Adventure are supplied by the
+installed PacketEvents server plugin, so they are not shaded or relocated; the jar excludes the
+Adventure classes PacketEvents provides and relocates only AntiCheat's own dependencies (`org.incendo`,
+`com.google.code.gson`, `com.zaxxer`, …). `GrimACBukkitLoaderPlugin` checks for the `packetevents`
+plugin on load/enable and prints an actionable message if it is missing.
 
 ## Startup
 
