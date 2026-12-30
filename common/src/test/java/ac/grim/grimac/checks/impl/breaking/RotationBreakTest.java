@@ -90,7 +90,8 @@ class RotationBreakTest {
 
         player = mock(GrimPlayer.class);
         when(player.getClientVersion()).thenReturn(CLIENT);
-        when(player.getMovementThreshold()).thenReturn(0.03);
+        when(player.isPointThree()).thenCallRealMethod();
+        when(player.getMovementThreshold()).thenCallRealMethod();
         when(player.getPossibleEyeHeights()).thenReturn(new double[]{1.62});
         when(player.inVehicle()).thenReturn(false);
 
@@ -102,8 +103,8 @@ class RotationBreakTest {
         player.z = 0.5;
         player.yaw = 0;
         player.pitch = 0;
-        player.lastYaw = 0;
-        player.lastPitch = 0;
+        player.lastTickYaw = 0;
+        player.lastTickPitch = 0;
 
         setField("cameraEntity", camera);
         setField("trigHandler", new TrigHandler(player));
@@ -156,7 +157,8 @@ class RotationBreakTest {
 
     @Test
     void previousLookDirectionIsAcceptedWhileTheCurrentLookMovedAway() {
-        player.lastYaw = 0;   // the block was in front during the previous tick
+        player.lastTickYaw = 0;   // the block was in front during the previous tick
+        player.lastYaw = 180; // a later rotation packet must not erase the previous tick
         player.yaw = 180;     // the next flying packet turned away
 
         check.onPostFlyingBlockBreak(digging(new Vector3i(0, 65, 2)));
@@ -173,5 +175,32 @@ class RotationBreakTest {
         check.onBlockBreak(second);
 
         assertTrue(second.isCancelled());
+    }
+
+    @Test
+    void acceptsCurrentYawWithPreviousTickPitch() {
+        player.lastTickYaw = 180;
+        player.pitch = player.lastPitch = 80;
+        check.onPostFlyingBlockBreak(digging(new Vector3i(0, 65, 2)));
+        verify(check, never()).flag(any(Verbose.Writer.class));
+    }
+
+    @Test
+    void oldClientsCanBeCloserThanTheySent() {
+        when(player.getClientVersion()).thenReturn(ClientVersion.V_1_18);
+        player.x = -0.02;
+        check.onPostFlyingBlockBreak(digging(new Vector3i(0, 65, 2)));
+        verify(check, never()).flag(any(Verbose.Writer.class));
+        player.x = -0.04;
+        check.onPostFlyingBlockBreak(digging(new Vector3i(0, 65, 2)));
+        verify(check).flag(any(Verbose.Writer.class));
+    }
+
+    @Test
+    void newClientsSendEveryMovement() {
+        when(player.getClientVersion()).thenReturn(ClientVersion.V_1_18_2);
+        player.x = -0.02;
+        check.onPostFlyingBlockBreak(digging(new Vector3i(0, 65, 2)));
+        verify(check).flag(any(Verbose.Writer.class));
     }
 }

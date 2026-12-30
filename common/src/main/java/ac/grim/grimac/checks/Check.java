@@ -12,9 +12,11 @@ import ac.grim.grimac.internal.storage.verbose.VerboseRegistry;
 import ac.grim.grimac.player.GrimPlayer;
 import lombok.Getter;
 import lombok.Setter;
+import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.Locale;
 import java.util.Objects;
 import java.util.function.Supplier;
 
@@ -25,25 +27,36 @@ public class Check extends GrimProcessor implements AbstractCheck {
     private static final ThreadLocal<VerboseBuf> VERBOSE = ThreadLocal.withInitial(VerboseBuf::new);
 
     // violations
-    public double violations;
+    public float violations;
     private long lastViolationTime;
     private final VerboseBuf verbose = VERBOSE.get();
 
-    // check data
-    private final @NotNull String checkName;
-    private final @NotNull String configName;
-    private final @NotNull String alternativeName;
-    private final @NotNull String stableKey;
-    private final boolean experimental;
-    private final @NotNull String defaultDescription;
-    private final double defaultDecay;
-    private final double defaultSetbackVL;
+    // Share immutable defaults across players. External checks supply their own definition.
+    private record Metadata(String name, String configName, String alternativeName, String stableKey,
+                            String description, double decay, double setback, boolean experimental,
+                            @Nullable String previousName) {}
+
+    private static final ClassValue<Metadata> BUILT_INS = new ClassValue<>() {
+        @Override
+        protected Metadata computeValue(Class<?> type) {
+            CheckData data = type.getAnnotation(CheckData.class);
+            if (data == null) {
+                throw new IllegalStateException("Check class must have @CheckData annotation. Consider using GrimProcessor instead.");
+            }
+            String configName = data.configName().equals("DEFAULT") ? data.name() : data.configName();
+            return new Metadata(data.name(), configName, data.alternativeName(), data.stableKey(),
+                    data.description(), data.decay(), data.setback(), data.experimental(), LegacyCheckNames.previousName(data.name()));
+        }
+    };
+
+    @Getter(lombok.AccessLevel.NONE)
+    private final @NotNull Metadata checkData;
 
     // configurable
     private @NotNull String displayName;
     private @NotNull String description;
-    private double decay;
-    private double setbackVL;
+    private float decay;
+    private float setbackVL;
     @Setter private boolean isEnabled;
 
     // permissions
@@ -52,48 +65,63 @@ public class Check extends GrimProcessor implements AbstractCheck {
     private boolean noModifyPacketPermission;
 
     public Check(final @NotNull GrimPlayer player) {
+        this(player, null);
+    }
+
+    protected Check(final @NotNull GrimPlayer player, final @Nullable ExternalCheckDefinition definition) {
         super(player, false);
-
-        final CheckData checkData = this.getClass().getAnnotation(CheckData.class);
-        if (checkData == null) {
-            throw new IllegalStateException("Check class must have @CheckData annotation. Consider using GrimProcessor instead.");
-        }
-
-        this.checkName = checkData.name();
-        this.configName = checkData.configName().equals("DEFAULT")
-                ? this.checkName
-                : checkData.configName();
-        this.defaultDecay = checkData.decay();
-        this.defaultSetbackVL = checkData.setback();
-        this.alternativeName = checkData.alternativeName();
-        this.experimental = checkData.experimental();
-        this.description = this.defaultDescription = checkData.description();
-        this.stableKey = checkData.stableKey();
-        this.displayName = this.checkName;
+        this.checkData = definition == null ? BUILT_INS.get(getClass())
+                : new Metadata(definition.name(), definition.configName(), definition.alternativeName(),
+                        definition.id(), definition.description(), definition.decay(), definition.setback(), definition.experimental(), null);
+        this.description = checkData.description();
+        this.displayName = this.getCheckName();
 
         reload();
     }
 
-    /**
-     * Creates a check from explicit metadata. Used by {@link ExternalCheck} for
-     * checks whose definition comes from another plugin, which cannot carry the
-     * {@link CheckData} annotation.
-     */
-    protected Check(final @NotNull GrimPlayer player, final @NotNull ExternalCheckDefinition definition) {
-        super(player, false);
+    @Contract(pure = true)
+    @Override
+    public final @NotNull String getCheckName() {
+        return this.checkData.name();
+    }
 
-        Objects.requireNonNull(definition, "definition");
-        this.checkName = definition.name();
-        this.configName = definition.configName();
-        this.defaultDecay = definition.decay();
-        this.defaultSetbackVL = definition.setback();
-        this.alternativeName = definition.alternativeName();
-        this.experimental = definition.experimental();
-        this.description = this.defaultDescription = definition.description();
-        this.stableKey = definition.id();
-        this.displayName = this.checkName;
+    @Contract(pure = true)
+    @Override
+    public final @NotNull String getConfigName() {
+        return this.checkData.configName();
+    }
 
-        reload();
+    @Contract(pure = true)
+    @Override
+    public final @NotNull String getAlternativeName() {
+        return this.checkData.alternativeName();
+    }
+
+    @Contract(pure = true)
+    @Override
+    public final @NotNull String getStableKey() {
+        return this.checkData.stableKey();
+    }
+
+    @Contract(pure = true)
+    @Override
+    public final boolean isExperimental() {
+        return this.checkData.experimental();
+    }
+
+    @Override
+    public double getViolations() {
+        return violations; // must be a double
+    }
+
+    @Override
+    public double getSetbackVL() {
+        return setbackVL; // must be a double
+    }
+
+    @Override
+    public double getDecay() {
+        return decay; // must be a double
     }
 
     public boolean shouldModifyPackets() {
@@ -113,10 +141,15 @@ public class Check extends GrimProcessor implements AbstractCheck {
     }
 
     public final void updatePermissions() {
-        final String id = getConfigName().toLowerCase();
-        exemptPermission = player.hasPermission("grim.exempt." + id);
-        noSetbackPermission = player.hasPermission("grim.nosetback." + id);
-        noModifyPacketPermission = player.hasPermission("grim.nomodifypacket." + id);
+        String id = getConfigName().toLowerCase(Locale.ROOT);
+        String legacy = checkData.previousName() == null ? null : checkData.previousName().toLowerCase(Locale.ROOT);
+        exemptPermission = hasCheckPermission("grim.exempt.", id, legacy);
+        noSetbackPermission = hasCheckPermission("grim.nosetback.", id, legacy);
+        noModifyPacketPermission = hasCheckPermission("grim.nomodifypacket.", id, legacy);
+    }
+
+    private boolean hasCheckPermission(String prefix, String id, @Nullable String legacy) {
+        return player.hasPermission(prefix + id) || legacy != null && player.hasPermission(prefix + legacy);
     }
 
     public final boolean flag() {
@@ -151,7 +184,7 @@ public class Check extends GrimProcessor implements AbstractCheck {
     }
 
     private boolean recordFlag(@NotNull Supplier<String> verbose) {
-        if (player.disableGrim || (experimental && !player.isExperimentalChecks()) || exemptPermission)
+        if (player.disableGrim || (this.isExperimental() && !player.isExperimentalChecks()) || exemptPermission)
             return false; // Avoid calling event if disabled
 
         if (FLAG_CHANNEL.fire(player, this, verbose)) return false;
@@ -166,7 +199,7 @@ public class Check extends GrimProcessor implements AbstractCheck {
     }
 
     private boolean recordFlag(@NotNull BinaryVerbose verbose) {
-        if (player.disableGrim || (experimental && !player.isExperimentalChecks()) || exemptPermission)
+        if (player.disableGrim || (this.isExperimental() && !player.isExperimentalChecks()) || exemptPermission)
             return false; // Avoid calling event if disabled
 
         Supplier<String> rendered = verbose.rendered();
@@ -193,10 +226,10 @@ public class Check extends GrimProcessor implements AbstractCheck {
     }
 
     public final void registerVerboseTemplates(@Nullable VerboseRegistry registry) {
-        if (registry == null || stableKey.isEmpty()) return;
+        if (registry == null || this.getStableKey().isEmpty()) return;
         String pluginVersion = GrimAPI.INSTANCE.getExternalAPI().getGrimVersion();
         for (Verbose template : Verbose.declaredBy(getClass(), Check.class)) {
-            registry.registerTemplate(stableKey, checkName, description, pluginVersion, template);
+            registry.registerTemplate(this.getStableKey(), this.getCheckName(), description, pluginVersion, template);
         }
     }
 
@@ -238,12 +271,23 @@ public class Check extends GrimProcessor implements AbstractCheck {
 
     @Override
     public final void reload(@NotNull ConfigManager configuration) {
-        decay = configuration.getDoubleElse(getConfigName() + ".decay", defaultDecay);
-        setbackVL = configuration.getDoubleElse(getConfigName() + ".setbackvl", defaultSetbackVL);
-        displayName = configuration.getStringElse(getConfigName() + ".displayname", checkName);
+        String legacy = checkData.previousName();
+        double defaultDecay = checkData.decay();
+        double defaultSetback = checkData.setback();
+        String defaultDisplay = getCheckName();
+        String defaultDescription = checkData.description();
+        if (legacy != null) {
+            defaultDecay = configuration.getDoubleElse(legacy + ".decay", defaultDecay);
+            defaultSetback = configuration.getDoubleElse(legacy + ".setbackvl", defaultSetback);
+            defaultDisplay = configuration.getStringElse(legacy + ".displayname", defaultDisplay);
+            defaultDescription = configuration.getStringElse(legacy + ".description", defaultDescription);
+        }
+        decay = (float) configuration.getDoubleElse(getConfigName() + ".decay", defaultDecay);
+        setbackVL = (float) configuration.getDoubleElse(getConfigName() + ".setbackvl", defaultSetback);
+        displayName = configuration.getStringElse(getConfigName() + ".displayname", defaultDisplay);
         description = configuration.getStringElse(getConfigName() + ".description", defaultDescription);
 
-        if (setbackVL == -1) setbackVL = Double.MAX_VALUE;
+        if (setbackVL == -1) setbackVL = Float.POSITIVE_INFINITY;
         super.reload(configuration);
     }
 

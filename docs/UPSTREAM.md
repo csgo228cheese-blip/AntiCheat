@@ -4,6 +4,33 @@ AntiCheat tracks [GrimAnticheat/Grim](https://github.com/GrimAnticheat/Grim) bra
 keeps upstream code untouched where possible; everything we add lives in separate files or in a few
 clearly marked lines.
 
+## 2.3.76 sync
+
+Merged [61 changes from 2bc400980 to 6fa07eafb](https://github.com/GrimAnticheat/Grim/compare/2bc400980...6fa07eafb).
+The fork keeps PacketEvents 2.15.1 as its Bukkit compile target and loads the installed plugin.
+Grim targets 2.15.2+15c3cc2-SNAPSHOT. Its old-server login fix depends on the installed PacketEvents build.
+`BadPacketsW` requires raw flying flags, which are absent in 2.15.1.
+
+| Fork feature | Upstream overlap | Decision |
+|---|---|---|
+| RotationBreak | Grim also made it stable and fixed movement tolerance for older clients | Register once. Use previous-tick rotations and keep the extra current yaw with previous pitch. |
+| WallHit and EntityPierce | Reach checks distance, Hitboxes checks aim, MultiInteractTarget tracks targets within a tick | One Reach result per queued target. The fork also checks obstructions against the attack-time target box. |
+| InventoryA | PacketOrder checks packet sequences | Keep the attack check while a container is open. |
+| InventoryD | MultiActionsC and D inspect clicks and closes while moving | Keep predicted movement and jumping even without a click. Record evidence once. A server-forced close only updates inventory state. |
+| Freecam | RotationBreak and RotationPlace test aim | Keep translation-key probes independent of aim. |
+| AutoRespawn | BadPacketsM checks a respawn request while alive | Keep the timer for the death screen. Immediate respawn is exempt. |
+| Timer and TimerLimit | Grim maintains two time balances | Keep one shared 50 ms flag interval. |
+| External checks | Grim now shares check metadata | Keep the public registration contract and reload settings for online players. The old built-in Baritone check remains unregistered. |
+
+Grim promoted 25 checks to stable, including RotationBreak which this fork already enabled.
+Review custom punishment thresholds before rollout. The 18 renamed checks retain their stable keys.
+[LegacyCheckNames](../common/src/main/java/ac/grim/grimac/checks/LegacyCheckNames.java) maps old
+`SprintA–G`, `ElytraA–I` and `MultiInteractA–B` names for punishment selectors, exclusions, permissions
+and per-check settings. Explicit new settings take precedence. A group can match the same check
+through several selectors and still contains it once. The bundled rules count `VehicleTimer` in `Simulation` only.
+Existing files with both original selector lists get the same treatment in memory. Separate custom
+groups remain independent.
+
 ## Add the remote (once)
 
 ```bash
@@ -54,7 +81,7 @@ branding/API hunks listed below.
 | `checks/impl/misc/Freecam.java`, `config/en.yml` `Freecam:` section | freecam probe |
 | `api/external/ExternalCheckApi.java`, `ExternalCheckDefinition.java`, `checks/ExternalCheck.java`, `manager/ExternalCheckManager.java` | external check API |
 | `GrimAPI`, `GrimExternalAPI`, `Check`, `CheckManager` | wiring for the files above |
-| `manager/config/ConfigManagerFileImpl.java` | `PUNISHMENT_GROUPS` entries for `WallHit`, `EntityPierce`, `Inventory`, `Freecam` |
+| `manager/config/ConfigManagerFileImpl.java` | `PUNISHMENT_GROUPS` entries for `WallHit`, `EntityPierce`, `Inventory`, `Freecam`, `AutoRespawn` |
 | `common/src/main/resources/punishments/*.yml` | groups for the checks above |
 
 **Tests, docs, CI**
@@ -70,15 +97,13 @@ branding/API hunks listed below.
 
 1. Take upstream's version of the file.
 2. Re-apply the rows from the tables above (`git diff upstream/2.0..HEAD -- <file>` shows what we had).
-3. Run `./gradlew :common:test :bukkit:test :bukkit:shadowJar` — the known Windows baseline failure is
-   `BlobRetentionMigrationTest.upgradingKeepsExplicitOptOutAndDoesNotActivateAnOldBlobRule`.
+3. Run `./gradlew :common:test :bukkit:test :bukkit:shadowJar` and check for failures on all platforms.
 4. Check the built `plugin.yml`: `name: AntiCheat`, `main` unchanged, permissions `grim.*` intact.
 5. Start Paper once with a copy of a `plugins/GrimAC` folder and confirm it is moved to
    `plugins/AntiCheat`.
 
 ## Version string
 
-`baseVersion` in the root `build.gradle.kts` follows upstream (`2.3.75`). The jar is
-`AntiCheat-bukkit-<baseVersion>-<branch>-<commit>.jar`, so version parsers that expect the upstream
-scheme keep working. When upstream bumps `baseVersion`, take the bump; do not renumber the fork
+`baseVersion` in the root `build.gradle.kts` follows upstream (`2.3.76`). The jar is
+`AntiCheat-bukkit-<baseVersion>-<commit>.jar` on main, with a branch name before the commit on feature branches. When upstream bumps `baseVersion`, take the bump; do not renumber the fork
 independently.

@@ -293,8 +293,12 @@ public class PacketEntityReplication extends GrimProcessor implements PacketRece
             // The attributes for this entity is active, currently
             if (isDirectlyAffectingPlayer(player, entityID)) player.sendTransaction();
 
-            player.latencyUtils.addRealTimeTask(player.lastTransactionSent.get(),
+            final int transaction = player.lastTransactionSent.get();
+            player.latencyUtils.addRealTimeTask(transaction,
                     () -> player.compensatedEntities.updateAttributes(entityID, attributes.getProperties()));
+            if (entityID == player.entityID) {
+                player.latencyUtils.addRealTimeTask(transaction + 1, player.compensatedEntities::confirmSpeedUpdate);
+            }
         } else if (event.getPacketType() == PacketType.Play.Server.ENTITY_STATUS) {
             WrapperPlayServerEntityStatus status = new WrapperPlayServerEntityStatus(event);
             // This hasn't changed from 1.7.2 to 1.17
@@ -336,12 +340,20 @@ public class PacketEntityReplication extends GrimProcessor implements PacketRece
                             !player.inventory.getHeldItem().is(slot.getItem().getType()) || player.getClientVersion().isOlderThanOrEquals(ClientVersion.V_1_8)
                     ) || slot.getSlot() == 45 && !player.inventory.getOffHand().is(slot.getItem().getType())) {
                         InteractionHand hand = slot.getSlot() == 45 ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;
-                        if (hand == player.packetStateData.itemInUseHand) {
+                        if (hand == player.packetStateData.getItemInUseHand()) {
                             player.packetStateData.setSlowedByUsingItem(false);
                         }
 
-                        if (player.isResetItemUsageOnItemUpdate() && hand == GrimAPI.INSTANCE.getItemResetHandler().getItemUsageHand(player.platformPlayer)) {
-                            GrimAPI.INSTANCE.getItemResetHandler().resetItemUsage(player.platformPlayer);
+                        if (player.isResetItemUsageOnItemUpdate()) {
+                            GrimAPI.INSTANCE.getScheduler().getPacketLoopScheduler().run(
+                                    GrimAPI.INSTANCE.getGrimPlugin(),
+                                    player.platformPlayer,
+                                    () -> {
+                                        if (hand == GrimAPI.INSTANCE.getItemResetHandler().getItemUsageHand(player.platformPlayer)) {
+                                            GrimAPI.INSTANCE.getItemResetHandler().resetItemUsage(player.platformPlayer);
+                                        }
+                                    }
+                            );
                         }
                     }
                 };
@@ -357,26 +369,46 @@ public class PacketEntityReplication extends GrimProcessor implements PacketRece
                     if (player.getClientVersion().isOlderThanOrEquals(ClientVersion.V_1_8)) {
                         player.packetStateData.setSlowedByUsingItem(false);
                         if (player.isResetItemUsageOnItemUpdate()) {
-                            GrimAPI.INSTANCE.getItemResetHandler().resetItemUsage(player.platformPlayer);
+                            GrimAPI.INSTANCE.getScheduler().getPacketLoopScheduler().run(
+                                    GrimAPI.INSTANCE.getGrimPlugin(),
+                                    player.platformPlayer,
+                                    () -> GrimAPI.INSTANCE.getItemResetHandler().resetItemUsage(player.platformPlayer)
+                            );
                         }
                     } else {
                         if (items.getItems().size() > 45 && !player.inventory.getOffHand().is(items.getItems().get(45).getType())) {
-                            if (player.packetStateData.itemInUseHand == InteractionHand.OFF_HAND) {
+                            if (player.packetStateData.isUsingItemInOffHand()) {
                                 player.packetStateData.setSlowedByUsingItem(false);
                             }
 
-                            if (player.isResetItemUsageOnItemUpdate() && GrimAPI.INSTANCE.getItemResetHandler().getItemUsageHand(player.platformPlayer) == InteractionHand.OFF_HAND) {
-                                GrimAPI.INSTANCE.getItemResetHandler().resetItemUsage(player.platformPlayer);
+                            if (player.isResetItemUsageOnItemUpdate()) {
+                                GrimAPI.INSTANCE.getScheduler().getPacketLoopScheduler().run(
+                                        GrimAPI.INSTANCE.getGrimPlugin(),
+                                        player.platformPlayer,
+                                        () -> {
+                                            if (GrimAPI.INSTANCE.getItemResetHandler().getItemUsageHand(player.platformPlayer) == InteractionHand.OFF_HAND) {
+                                                GrimAPI.INSTANCE.getItemResetHandler().resetItemUsage(player.platformPlayer);
+                                            }
+                                        }
+                                );
                             }
                         }
 
                         if (!player.inventory.getHeldItem().is(items.getItems().get(player.packetStateData.lastSlotSelected + 36).getType())) {
-                            if (player.packetStateData.itemInUseHand == InteractionHand.MAIN_HAND) {
+                            if (!player.packetStateData.isUsingItemInOffHand()) {
                                 player.packetStateData.setSlowedByUsingItem(false);
                             }
 
-                            if (player.isResetItemUsageOnItemUpdate() && GrimAPI.INSTANCE.getItemResetHandler().getItemUsageHand(player.platformPlayer) == InteractionHand.MAIN_HAND) {
-                                GrimAPI.INSTANCE.getItemResetHandler().resetItemUsage(player.platformPlayer);
+                            if (player.isResetItemUsageOnItemUpdate()) {
+                                GrimAPI.INSTANCE.getScheduler().getPacketLoopScheduler().run(
+                                        GrimAPI.INSTANCE.getGrimPlugin(),
+                                        player.platformPlayer,
+                                        () -> {
+                                            if (GrimAPI.INSTANCE.getItemResetHandler().getItemUsageHand(player.platformPlayer) == InteractionHand.MAIN_HAND) {
+                                                GrimAPI.INSTANCE.getItemResetHandler().resetItemUsage(player.platformPlayer);
+                                            }
+                                        }
+                                );
                             }
                         }
                     }
@@ -493,8 +525,15 @@ public class PacketEntityReplication extends GrimProcessor implements PacketRece
         if (wasInVehicle || inThisVehicle) {
             player.sendTransaction();
         }
+        final boolean mounted = inThisVehicle;
         player.latencyUtils.addRealTimeTask(player.lastTransactionSent.get(), () -> {
             PacketEntity vehicle = player.compensatedEntities.getEntity(vehicleID);
+
+            if (mounted) {
+                player.compensatedEntities.untrackedVehicle = vehicle == null ? vehicleID : null;
+            } else if (player.compensatedEntities.untrackedVehicle != null && player.compensatedEntities.untrackedVehicle == vehicleID) {
+                player.compensatedEntities.untrackedVehicle = null;
+            }
 
             // Vanilla likes sending null vehicles, so we must ignore those like the client ignores them
             if (vehicle == null) return;

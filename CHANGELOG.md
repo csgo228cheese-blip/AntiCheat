@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+* Merged Grim 2.0 through `6fa07eafb` (2.3.76). See the [check comparison](docs/UPSTREAM.md).
+  Preserved settings, permissions and punishment selectors for 18 renamed checks.
+  Default rules count VehicleTimer in Simulation only, including upgrades with the old selector lists.
+* InventoryD records movement details in a single flag. Forced inventory closes no longer feed
+  the packet-order and movement checks. External checks now reload their per-player settings.
+
 * **PacketEvents is no longer bundled.** AntiCheat always uses the installed
   `packetevents` server plugin (`packetevents-spigot-2.15.x.jar`); the shaded PacketEvents copy
   (2.15.2+fd38b82-SNAPSHOT) is gone, which also removes duplicate decoders and one of the sources of

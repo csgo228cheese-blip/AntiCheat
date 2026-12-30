@@ -10,7 +10,7 @@ import ac.grim.grimac.utils.data.VehicleData;
 
 import java.util.StringJoiner;
 
-@CheckData(name = "InventoryD", stableKey = "grim.inventory.move_open", setback = 1, decay = 0.25, description = "Moved or jumped while inventory is open")
+@CheckData(name = "InventoryD", stableKey = "grim.inventory.move_open", setback = 1, decay = 0.25f, description = "Moved or jumped while inventory is open")
 public class InventoryD extends InventoryCheck {
     private int horseJumpVerbose;
 
@@ -51,17 +51,14 @@ public class InventoryD extends InventoryCheck {
                 return;
             }
 
-            if (flag()) {
-                if (!isNoSetbackPermission())
-                    closeInventory();
+            StringJoiner joiner = new StringJoiner(" ");
+            if (isMoving) joiner.add("moving");
+            if (isJumping) joiner.add("jumping");
+            if (inVehicle) joiner.add("inVehicle");
 
-                StringJoiner joiner = new StringJoiner(" ");
-
-                if (isMoving) joiner.add("moving");
-                if (isJumping) joiner.add("jumping");
-                if (inVehicle) joiner.add("inVehicle");
-
-                alert(joiner.toString());
+            // flag already sends the alert and records the same evidence in history.
+            if (flag(joiner.toString()) && !isNoSetbackPermission()) {
+                closeInventory();
             }
         } else {
             horseJumpVerbose = 0;

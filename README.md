@@ -28,7 +28,7 @@ LuckPerms integration — plus the following ServerDev extensions:
 | **WallHit** | Flags an attack when the line of sight from the eyes reaches a block before the target |
 | **EntityPierce** | Flags an attack when the line of sight reaches another entity before the target |
 | **InventoryA** | Flags attacks sent while a container is open; the container is closed and the packet cancelled |
-| **InventoryD** | Flags jumping or vehicle movement while a container is open |
+| **InventoryD** | Flags movement input, jumping or vehicle movement while a container is open |
 | **ExternalCheckApi** | Public `GrimAbstractAPI` extension: register checks, report flags, reuse alerts/VL/history/punishments |
 | **Freecam** | Translation-key probes that detect Freecam and Meteor Client (three Meteor keys) without touching the world |
 | **AutoRespawn** | Flags `PERFORM_RESPAWN` before the vanilla death screen enables its buttons (<19 client ticks after death; `doImmediateRespawn` excluded) |
@@ -55,14 +55,13 @@ entities do not turn into false positives on the next movement packet.
 ```
 
 The plugin is written to `bukkit/build/libs/AntiCheat-bukkit-<version>.jar`. Version strings follow the
-upstream `2.3.75-<branch>-<commit>` scheme, so existing version checks keep working.
+upstream scheme. The main branch produces `2.3.76-<commit>` and feature branches add the branch name before the commit.
 
 ```bash
 ./gradlew :common:test :bukkit:test
 ```
 
-`BlobRetentionMigrationTest` fails on Windows (upstream baseline: it compares rewritten config text
-joined with `\n`, while Windows keeps `\r\n`; unrelated to this fork).
+See [upstream sync](docs/UPSTREAM.md) for the 2.3.76 check comparison and compatibility notes.
 
 ## Install
 

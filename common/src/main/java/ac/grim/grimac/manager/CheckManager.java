@@ -62,6 +62,7 @@ import ac.grim.grimac.utils.latency.CompensatedInventory;
 import ac.grim.grimac.utils.team.TeamHandler;
 import com.github.retrooper.packetevents.event.PacketReceiveEvent;
 import com.github.retrooper.packetevents.event.PacketSendEvent;
+import com.github.retrooper.packetevents.protocol.packettype.PacketType;
 import com.google.common.collect.ClassToInstanceMap;
 import com.google.common.collect.ImmutableClassToInstanceMap;
 import org.jetbrains.annotations.NotNull;
@@ -106,15 +107,18 @@ public class CheckManager implements BasicReloadable {
                 .put(PacketOrderProcessor.class, player.packetOrderProcessor)
                 .put(AimProcessor.class, new AimProcessor(player))
 
+                .put(CrashF.class, new CrashF(player)) // before CompensatedInventory
+
                 // other non-check processors
                 .put(GhostBlockDetector.class, new GhostBlockDetector(player))
                 .put(GhostBlockMitigation.class, new GhostBlockMitigation(player))
                 .put(PredictionRunner.class, new PredictionRunner(player))
                 .put(CompensatedCooldown.class, new CompensatedCooldown(player))
                 .put(VehiclePredictionRunner.class, new VehiclePredictionRunner(player))
-                .put(CompensatedInventory.class, player.inventory)
                 .put(Reach.class, new Reach(player))
                 .put(PacketEntityReplication.class, player.packetEntityReplication)
+                // after PacketEntityReplication, which compares what the player holds with what a slot update brings
+                .put(CompensatedInventory.class, player.inventory)
                 .put(CompensatedCameraEntity.class, player.cameraEntity)
                 .put(AttackCooldownHandler.class, player.attackCooldown)
                 .put(PacketChangeGameState.class, new PacketChangeGameState(player))
@@ -178,8 +182,8 @@ public class CheckManager implements BasicReloadable {
                 .put(EntityPierce.class, new EntityPierce(player))
                 .put(InvalidInteractCursor.class, new InvalidInteractCursor(player))
                 .put(InvalidInteractTarget.class, new InvalidInteractTarget(player))
-                .put(MultiInteractA.class, new MultiInteractA(player))
-                .put(MultiInteractB.class, new MultiInteractB(player))
+                .put(MultiInteractCursor.class, new MultiInteractCursor(player))
+                .put(MultiInteractTarget.class, new MultiInteractTarget(player))
                 .put(SelfInteract.class, new SelfInteract(player))
                 .put(FastStab.class, new FastStab(player))
 
@@ -189,21 +193,22 @@ public class CheckManager implements BasicReloadable {
                 .put(CrashC.class, new CrashC(player))
                 .put(CrashD.class, new CrashD(player))
                 .put(CrashE.class, new CrashE(player))
-                .put(CrashF.class, new CrashF(player))
                 .put(CrashG.class, new CrashG(player))
                 .put(CrashH.class, new CrashH(player))
                 .put(CrashI.class, new CrashI(player))
 
                 // elytra
-                .put(ElytraA.class, new ElytraA(player))
-                .put(ElytraB.class, new ElytraB(player))
-                .put(ElytraC.class, new ElytraC(player))
-                .put(ElytraD.class, new ElytraD(player))
-                .put(ElytraE.class, new ElytraE(player))
-                .put(ElytraF.class, new ElytraF(player))
-                .put(ElytraG.class, new ElytraG(player))
-                .put(ElytraH.class, new ElytraH(player))
-                .put(ElytraI.class, new ElytraI(player))
+                .put(ElytraAlreadyGliding.class, new ElytraAlreadyGliding(player))
+                .put(ElytraFrequency.class, new ElytraFrequency(player))
+                .put(ElytraInput.class, new ElytraInput(player))
+                .put(FlyingElytra.class, new FlyingElytra(player))
+                .put(GroundElytra.class, new GroundElytra(player))
+                .put(LevitationElytra.class, new LevitationElytra(player))
+                .put(MissingElytra.class, new MissingElytra(player))
+                .put(VehicleElytra.class, new VehicleElytra(player))
+                .put(WaterElytra.class, new WaterElytra(player))
+
+                // exploit
                 .put(ExploitA.class, new ExploitA(player))
                 .put(ExploitB.class, new ExploitB(player))
 
@@ -261,13 +266,13 @@ public class CheckManager implements BasicReloadable {
                 .put(RotationPlace.class, new RotationPlace(player))
 
                 // sprint
-                .put(SprintA.class, new SprintA(player))
-                .put(SprintB.class, new SprintB(player))
-                .put(SprintC.class, new SprintC(player))
-                .put(SprintD.class, new SprintD(player))
-                .put(SprintE.class, new SprintE(player))
-                .put(SprintF.class, new SprintF(player))
-                .put(SprintG.class, new SprintG(player))
+                .put(BlindSprint.class, new BlindSprint(player))
+                .put(GlidingSprint.class, new GlidingSprint(player))
+                .put(HungerSprint.class, new HungerSprint(player))
+                .put(ItemUseSprint.class, new ItemUseSprint(player))
+                .put(SneakSprint.class, new SneakSprint(player))
+                .put(WallSprint.class, new WallSprint(player))
+                .put(WaterSprint.class, new WaterSprint(player))
 
                 // timer
                 .put(NegativeTimer.class, new NegativeTimer(player))
@@ -303,7 +308,7 @@ public class CheckManager implements BasicReloadable {
                 .put(SetbackBlocker.class, new SetbackBlocker(player)) // Must be last class otherwise we can't check while blocking packets
                 .build();
 
-        List<AbstractCheck> checks = new CopyOnWriteArrayList<>();
+        List<AbstractCheck> checks = new ArrayList<>();
         ArrayList<PreViaPacketReceiveListener> preViaPacketReceiveListeners = new ArrayList<>();
         ArrayList<PreViaPacketSendListener> preViaPacketSendListeners = new ArrayList<>();
         ArrayList<PacketReceiveListener> packetReceiveListeners = new ArrayList<>();
@@ -340,8 +345,8 @@ public class CheckManager implements BasicReloadable {
         }
 
         checks.addAll(GrimAPI.INSTANCE.getExternalCheckManager().createChecks(player));
-        this.mutableChecks = checks;
-        this.checks = Collections.unmodifiableCollection(checks);
+        this.mutableChecks = new CopyOnWriteArrayList<>(checks);
+        this.checks = Collections.unmodifiableCollection(mutableChecks);
         this.preViaPacketReceiveListeners = preViaPacketReceiveListeners.toArray(new PreViaPacketReceiveListener[preViaPacketReceiveListeners.size()]);
         this.preViaPacketSendListeners = preViaPacketSendListeners.toArray(new PreViaPacketSendListener[preViaPacketSendListeners.size()]);
         this.packetReceiveListeners = packetReceiveListeners.toArray(new PacketReceiveListener[packetReceiveListeners.size()]);
@@ -415,6 +420,10 @@ public class CheckManager implements BasicReloadable {
         for (AbstractProcessor processor : processors.values()) {
             processor.reload();
         }
+        // External checks have no packet processor entry.
+        for (AbstractCheck check : checks) {
+            if (check instanceof ExternalCheck external) external.reload();
+        }
     }
 
     public <T extends AbstractProcessor> T get(@NotNull Class<T> check) {
@@ -428,6 +437,11 @@ public class CheckManager implements BasicReloadable {
     }
 
     public void onPacketReceive(final PacketReceiveEvent packet) {
+        // A forced close updates inventory state but is not a client action for MultiActionsD or PacketOrder.
+        if (packet.getPacketType() == PacketType.Play.Client.CLOSE_WINDOW && player.sendingInventoryClose) {
+            player.inventory.onPacketReceive(packet);
+            return;
+        }
         for (PacketReceiveListener check : packetReceiveListeners) {
             check.onPacketReceive(packet);
         }

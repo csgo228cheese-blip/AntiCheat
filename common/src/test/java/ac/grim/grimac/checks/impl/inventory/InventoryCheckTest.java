@@ -3,6 +3,8 @@ package ac.grim.grimac.checks.impl.inventory;
 import ac.grim.grimac.GrimAPI;
 import ac.grim.grimac.api.config.ConfigManager;
 import ac.grim.grimac.checks.type.InventoryCheck;
+import ac.grim.grimac.checks.type.PacketReceiveListener;
+import ac.grim.grimac.manager.CheckManager;
 import ac.grim.grimac.manager.config.BaseConfigManager;
 import ac.grim.grimac.player.GrimPlayer;
 import ac.grim.grimac.utils.latency.CompensatedInventory;
@@ -17,6 +19,7 @@ import com.github.retrooper.packetevents.protocol.packettype.PacketType;
 import com.github.retrooper.packetevents.protocol.player.User;
 import com.github.retrooper.packetevents.settings.PacketEventsSettings;
 import com.github.retrooper.packetevents.util.LogManager;
+import com.github.retrooper.packetevents.wrapper.play.client.WrapperPlayClientCloseWindow;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerCloseWindow;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
@@ -125,6 +128,39 @@ class InventoryCheckTest {
         task.getValue().run();
 
         assertEquals(Long.MAX_VALUE, closeTransaction(check));
+    }
+
+    @Test
+    void forcedCloseUpdatesInventoryWithoutTriggeringAnotherCheck() throws ReflectiveOperationException {
+        InventoryA check = newCheck();
+        check.setEnabled(true);
+        CheckManager manager = mock(CheckManager.class, CALLS_REAL_METHODS);
+        PacketReceiveListener listener = mock(PacketReceiveListener.class);
+        Field owner = CheckManager.class.getDeclaredField("player");
+        owner.setAccessible(true);
+        owner.set(manager, player);
+        Field listeners = CheckManager.class.getDeclaredField("packetReceiveListeners");
+        listeners.setAccessible(true);
+        listeners.set(manager, new PacketReceiveListener[]{inventory, listener});
+
+        PacketReceiveEvent close = mock(PacketReceiveEvent.class);
+        when(close.getPacketType()).thenReturn(PacketType.Play.Client.CLOSE_WINDOW);
+        ProtocolManager protocol = PacketEvents.getAPI().getProtocolManager();
+        doAnswer(call -> {
+            manager.onPacketReceive(close);
+            return null;
+        }).when(protocol).receivePacket(any(), any(WrapperPlayClientCloseWindow.class));
+        try {
+            check.closeInventory();
+            verify(inventory).onPacketReceive(close);
+            verifyNoInteractions(listener);
+            assertFalse(player.sendingInventoryClose);
+
+            manager.onPacketReceive(close);
+            verify(listener).onPacketReceive(close);
+        } finally {
+            reset(protocol);
+        }
     }
 
     @Test

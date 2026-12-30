@@ -2,7 +2,9 @@ package ac.grim.grimac.events.packets;
 
 import ac.grim.grimac.GrimAPI;
 import ac.grim.grimac.player.GrimPlayer;
+import ac.grim.grimac.utils.data.PacketStateData;
 import ac.grim.grimac.utils.data.SprintingState;
+import ac.grim.grimac.utils.math.GrimMath;
 import ac.grim.grimac.utils.nmsutil.WatchableIndexUtil;
 import com.github.retrooper.packetevents.event.PacketListenerAbstract;
 import com.github.retrooper.packetevents.event.PacketListenerPriority;
@@ -79,6 +81,10 @@ public class PacketSelfMetadataListener extends PacketListenerAbstract {
             boolean isSwimming = (field & 0x10) != 0;
             boolean isSprinting = (field & 0x8) != 0;
 
+            if (player.getClientVersion().isOlderThan(ClientVersion.V_1_9)) {
+                handleServerUse(player, (field & 0x10) != 0);
+            }
+
             if (!hasSendTransaction) player.sendTransaction();
             hasSendTransaction = true;
 
@@ -112,7 +118,9 @@ public class PacketSelfMetadataListener extends PacketListenerAbstract {
 
         if (player.getClientVersion().isNewerThanOrEquals(ClientVersion.V_1_17)) {
             if (WatchableIndexUtil.getIndexValue(metadata, 7) instanceof Integer v) {
-                int ticksFrozen = v;
+                // clamping isn't vanilla, we just so it fits in a short.
+                // it only matters up to 140
+                short ticksFrozen = (short) GrimMath.clamp(v, 0, Short.MAX_VALUE);
 
                 if (!hasSendTransaction) player.sendTransaction();
                 hasSendTransaction = true;
@@ -190,6 +198,8 @@ public class PacketSelfMetadataListener extends PacketListenerAbstract {
                 boolean isActive = (data & 0x1) != 0;
                 boolean isOffhand = (data & 0x2) != 0;
 
+                handleServerUse(player, isActive);
+
                 // A client that isn't using an item starts using what it holds when it gets this
                 InteractionHand usedHand = isOffhand ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;
                 Runnable startedUse = () -> {
@@ -198,7 +208,7 @@ public class PacketSelfMetadataListener extends PacketListenerAbstract {
 
                 // Player might have gotten this packet
                 player.latencyUtils.addRealTimeTask(player.lastTransactionSent.get(), () -> {
-                    player.packetStateData.setSlowedByUsingItem(false);
+                    if (!isActive) player.packetStateData.setSlowedByUsingItem(false);
                     startedUse.run();
                 });
 
@@ -214,7 +224,7 @@ public class PacketSelfMetadataListener extends PacketListenerAbstract {
                         player.packetStateData.setSlowedByUsingItem(isActive);
 
                         if (isActive) {
-                            player.packetStateData.itemInUseHand = isOffhand ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;
+                            player.packetStateData.setItemInUseHand(isOffhand ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND);
                         }
                     }
                 });
@@ -222,6 +232,17 @@ public class PacketSelfMetadataListener extends PacketListenerAbstract {
                 // Yes, we do have to use a transaction for eating as otherwise it can desync much easier
                 event.getTasksAfterSend().add(player::sendTransaction);
             }
+        }
+    }
+
+    private static void handleServerUse(GrimPlayer player, boolean using) {
+        final PacketStateData data = player.packetStateData;
+        if (!using) {
+            data.serverUseTransaction = -1;
+        } else if (data.serverUseTransaction == -1 || player.lastTransactionReceived.get() >= data.serverUseTransaction) {
+            // Their ping plus 5 ticks of leniency, at most 25 because food takes 32
+            data.serverUseDeadline = GrimAPI.INSTANCE.getTickManager().currentTick + GrimMath.clamp(player.getTransactionPing() / 50 + 5, 10, 25);
+            data.serverUseTransaction = player.lastTransactionSent.get() + 1;
         }
     }
 }

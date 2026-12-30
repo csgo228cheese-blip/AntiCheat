@@ -11,6 +11,7 @@ permission exemptions (`grim.exempt.<name>`, `grim.nosetback.<name>`, `grim.nomo
 | `InventoryA` | `grim.inventory.attack_open` | 3 | `Inventory` |
 | `InventoryD` | `grim.inventory.move_open` | 1 (decay 0.25) | `Inventory` |
 | `Freecam` | `grim.client.freecam` | 0 | `Freecam` |
+| `AutoRespawn` | `grim.badpackets.auto_respawn` | 0 | `AutoRespawn` |
 
 ---
 
@@ -101,8 +102,8 @@ at 20:20.
 * in a vehicle, flags `inVehicle` for non-zero vehicle forward/strafe input and for queued horse jumps
   (the first jump after opening is skipped via `horseJumpVerbose`).
 
-On a flag the container is closed the same way as `InventoryA`, and `alert(...)` reports which of
-`moving jumping inVehicle` applied. Teleports, blocked offsets, item use slowdown and block placement in
+A single `flag(...)` records the movement details and sends the alert. The container closes as for
+`InventoryA`. The emulated close updates inventory state without triggering packet-order or movement checks. Teleports, blocked offsets, item use slowdown and block placement in
 the last 50 ms are ignored.
 
 **What it stops.** Movement keys held down while a chest or inventory is open — auto-walk, auto-jump and
@@ -140,9 +141,8 @@ internal scoring group. `Freecam`: alert/log at 1:0, webhook/proxy at 3:3 (`puni
 
 ## RotationBreak — breaking a block while looking away (anti-freecam)
 
-GrimAC ships `RotationBreak` next to `RotationPlace`, but it was marked `experimental`, so with the
-default `experimental-checks: false` it never flagged and freecam users could mine blocks behind their
-back with impunity while placing blocks was already caught.
+Grim and AntiCheat both enable this check by default as of 2.3.76. A single implementation handles
+the extra current-yaw and previous-tick-pitch combination used by the fork.
 
 **What it does.** On every digging packet (`START_DIGGING` / `FINISHED_DIGGING`) the check ray-traces from
 all possible eye heights and all plausible look vectors (current and previous yaw/pitch, including the
@@ -165,6 +165,14 @@ with very aggressive mouse smoothing or a rotation-changing macro are the remain
 
 **Punishment group.** The `Misc` group matches it through its `Break` entry
 (`checks: [..., "Break", ...]`), so it inherits the existing alert/log/webhook thresholds.
+
+---
+
+## AutoRespawn — early death-screen request
+
+The check counts client ticks from the death screen until the first respawn request.
+`AutoRespawn.min-ticks` defaults to 19. Immediate respawn, revival and server respawn clear or skip
+the timer. `BadPacketsM` separately checks requests while alive.
 
 ---
 

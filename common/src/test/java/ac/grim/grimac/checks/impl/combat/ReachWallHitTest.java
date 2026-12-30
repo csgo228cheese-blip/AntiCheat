@@ -13,6 +13,7 @@ import ac.grim.grimac.utils.data.packetentity.PacketEntity;
 import ac.grim.grimac.utils.latency.CompensatedEntities;
 import ac.grim.grimac.utils.latency.CompensatedInventory;
 import ac.grim.grimac.utils.latency.CompensatedWorld;
+import ac.grim.grimac.utils.math.TrigHandler;
 import ac.grim.grimac.utils.math.Vector3dm;
 import com.github.retrooper.packetevents.PacketEvents;
 import com.github.retrooper.packetevents.PacketEventsAPI;
@@ -239,6 +240,22 @@ class ReachWallHitTest {
 
         verify(hitboxes, never()).flag(anyString());
         verify(wallHit, never()).flag(anyString());
+        verify(entityPierce, never()).flag(anyString());
+    }
+
+    @Test
+    void previousTickLookStillFindsTheWallAfterAnotherRotationPacket() throws ReflectiveOperationException {
+        setField(GrimPlayer.class, player, "trigHandler", new TrigHandler(player));
+        when(player.getPossibleLookVectors(anyBoolean())).thenCallRealMethod();
+        obstacleBlock = WrappedBlockState.getDefaultState(CLIENT, StateTypes.STONE);
+        attack();
+        player.yaw = player.lastYaw = 180;
+        player.pitch = player.lastPitch = 60;
+        player.lastTickYaw = player.lastTickPitch = 0;
+        flying();
+
+        verify(wallHit).flag(anyString());
+        verify(hitboxes, never()).flag(anyString());
         verify(entityPierce, never()).flag(anyString());
     }
 

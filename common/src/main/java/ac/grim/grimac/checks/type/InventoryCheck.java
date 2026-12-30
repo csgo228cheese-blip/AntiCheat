@@ -57,9 +57,15 @@ public class InventoryCheck extends Check implements PacketReceiveListener, Post
 
         // Force close inventory on server side
         closePacketsToSkip = 1; // Sending close packet to itself, so skip it
-        PacketEvents.getAPI().getProtocolManager().receivePacket(
-                player.user.getChannel(), new WrapperPlayClientCloseWindow(windowId)
-        );
+        // The synthetic packet re-enters the receive listeners on this player's event loop.
+        player.sendingInventoryClose = true;
+        try {
+            PacketEvents.getAPI().getProtocolManager().receivePacket(
+                    player.user.getChannel(), new WrapperPlayClientCloseWindow(windowId)
+            );
+        } finally {
+            player.sendingInventoryClose = false;
+        }
 
         player.sendTransaction();
 

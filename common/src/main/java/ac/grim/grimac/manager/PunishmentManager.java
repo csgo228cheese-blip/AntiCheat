@@ -6,6 +6,8 @@ import ac.grim.grimac.api.config.ConfigManager;
 import ac.grim.grimac.api.config.ConfigReloadable;
 import ac.grim.grimac.api.event.events.CommandExecuteEvent;
 import ac.grim.grimac.checks.Check;
+import ac.grim.grimac.checks.ExternalCheck;
+import ac.grim.grimac.checks.LegacyCheckNames;
 import ac.grim.grimac.events.packets.ProxyAlertMessenger;
 import ac.grim.grimac.platform.api.player.PlatformPlayer;
 import ac.grim.grimac.player.GrimPlayer;
@@ -21,6 +23,9 @@ import java.util.function.Supplier;
 
 public class PunishmentManager implements ConfigReloadable {
     private static final CommandExecuteEvent.Channel COMMAND_CHANNEL = GrimAPI.INSTANCE.getEventBus().get(CommandExecuteEvent.class);
+    private static final List<String> DEFAULT_SIMULATION = List.of("Simulation", "GroundSpoof", "Timer", "TimerLimit", "NoFall");
+    private static final List<String> LEGACY_MISC = List.of("Vehicle", "NoSlow", "Sprint", "MultiActions",
+            "Place", "Baritone", "Break", "TransactionOrder", "Elytra", "Chat", "Exploit");
     private final GrimPlayer player;
     private final List<PunishGroup> groups = new ArrayList<>();
     private String experimentalSymbol = "*";
@@ -34,7 +39,7 @@ public class PunishmentManager implements ConfigReloadable {
 
     @Override
     public void reload(ConfigManager config) {
-        List<String> punish = config.getStringListElse("Punishments", new ArrayList<>());
+        List<?> punish = config.getStringListElse("Punishments", new ArrayList<>());
         experimentalSymbol = config.getStringElse("experimental-symbol", "*");
 
         alertString = config.getStringElse(
@@ -57,6 +62,9 @@ public class PunishmentManager implements ConfigReloadable {
                 check.setEnabled(false);
             }
 
+            // Old default files matched VehicleTimer in both Simulation and Misc. Leave custom selectors alone.
+            boolean defaultSimulation = punish.stream().anyMatch(group ->
+                    group instanceof Map<?, ?> map && DEFAULT_SIMULATION.equals(map.get("checks")));
             for (Object s : punish) {
                 LinkedHashMap<String, Object> map = (LinkedHashMap<String, Object>) s;
 
@@ -65,7 +73,7 @@ public class PunishmentManager implements ConfigReloadable {
                 int removeViolationsAfter = (int) map.getOrDefault("remove-violations-after", 300);
 
                 List<ParsedCommand> parsed = new ArrayList<>();
-                List<AbstractCheck> checksList = new ArrayList<>();
+                Set<AbstractCheck> checksList = new LinkedHashSet<>();
                 List<AbstractCheck> excluded = new ArrayList<>();
                 for (String command : checks) {
                     command = command.toLowerCase(Locale.ROOT);
@@ -74,9 +82,11 @@ public class PunishmentManager implements ConfigReloadable {
                         exclude = true;
                         command = command.substring(1);
                     }
-                    for (AbstractCheck check : player.getChecks()) { // o(n) * o(n)?
-                        if (check.getCheckName().toLowerCase(Locale.ROOT).contains(command)
-                                || check.getAlternativeName().toLowerCase(Locale.ROOT).contains(command)) { // Some checks have equivalent names like AntiKB and AntiKnockback
+                    String resolved = LegacyCheckNames.resolveSelector(command);
+                    for (AbstractCheck check : player.getChecks()) {
+                        String selector = check instanceof ExternalCheck ? command : resolved;
+                        if (check.getCheckName().toLowerCase(Locale.ROOT).contains(selector)
+                                || check.getAlternativeName().toLowerCase(Locale.ROOT).contains(selector)) { // Some checks have equivalent names like AntiKB and AntiKnockback
                             if (exclude) {
                                 excluded.add(check);
                             } else {
@@ -84,7 +94,10 @@ public class PunishmentManager implements ConfigReloadable {
                             }
                         }
                     }
-                    for (AbstractCheck check : excluded) checksList.remove(check);
+                }
+                checksList.removeAll(excluded);
+                if (defaultSimulation && LEGACY_MISC.equals(checks)) {
+                    checksList.removeIf(check -> "grim.timer.vehicle".equals(check.getStableKey()));
                 }
                 for (AbstractCheck check : checksList) {
                     check.setEnabled(true);
@@ -101,7 +114,7 @@ public class PunishmentManager implements ConfigReloadable {
                     parsed.add(new ParsedCommand(threshold, interval, commandString));
                 }
 
-                groups.add(new PunishGroup(checksList, parsed, removeViolationsAfter * 1000));
+                groups.add(new PunishGroup(List.copyOf(checksList), parsed, removeViolationsAfter * 1000));
             }
         } catch (Exception e) {
             LogUtil.error("Error while loading punishments.yml! This is likely your fault!", e);

@@ -106,6 +106,32 @@ class ExternalCheckManagerTest {
     }
 
     @Test
+    void externalMetadataAndDefaultsSurviveReload() {
+        ExternalCheckDefinition definition = ExternalCheckDefinition.builder("test.move", "Move", "Movement")
+                .alternativeName("LegacyMove").configName("CustomMove")
+                .setback(7).decay(0.25).experimental(true).build();
+        manager.register(definition);
+        ExternalCheck check = assertInstanceOf(ExternalCheck.class, playerChecks.get(0));
+        assertEquals("test.move", check.getStableKey());
+        assertEquals("Move", check.getCheckName());
+        assertEquals("CustomMove", check.getConfigName());
+        assertEquals("LegacyMove", check.getAlternativeName());
+        assertTrue(check.isExperimental());
+
+        ConfigManager override = mock(ConfigManager.class);
+        when(override.getStringElse("CustomMove.description", "Movement")).thenReturn("Override");
+        when(override.getDoubleElse("CustomMove.setbackvl", 7)).thenReturn(2.0);
+        check.reload(override);
+        assertEquals("Override", check.getDescription());
+        assertEquals(2, check.getSetbackVL());
+        check.reload();
+        assertEquals("Movement", check.getDescription());
+        assertEquals("Move", check.getDisplayName());
+        assertEquals(7, check.getSetbackVL());
+        assertEquals(0.25, check.getDecay());
+    }
+
+    @Test
     void equalRegistrationIsIdempotent() {
         manager.register(DEFINITION);
         manager.register(DEFINITION);

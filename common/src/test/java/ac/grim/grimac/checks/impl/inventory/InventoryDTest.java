@@ -43,9 +43,8 @@ class InventoryDTest {
         setField("predictedVelocity", new VectorData(new Vector3dm(), VectorData.VectorType.Normal));
 
         check = spy(newCheck(InventoryD::new));
-        doReturn(true).when(check).flag();
+        doReturn(true).when(check).flag(anyString());
         doNothing().when(check).closeInventory();
-        doReturn(true).when(check).alert(anyString());
     }
 
     private <T> T newCheck(Function<GrimPlayer, T> constructor) throws ReflectiveOperationException {
@@ -89,9 +88,10 @@ class InventoryDTest {
 
         completePrediction();
 
-        verify(check, times(1)).flag();
+        verify(check, times(1)).flag(anyString());
         verify(check).closeInventory();
-        verify(check).alert("moving");
+        verify(check, never()).alert(anyString());
+        verify(check).flag("moving");
     }
 
     @Test
@@ -102,8 +102,9 @@ class InventoryDTest {
 
         completePrediction();
 
-        verify(check, times(1)).flag();
-        verify(check).alert("moving");
+        verify(check, times(1)).flag(anyString());
+        verify(check, never()).alert(anyString());
+        verify(check).flag("moving");
     }
 
     @Test
@@ -113,8 +114,9 @@ class InventoryDTest {
 
         completePrediction();
 
-        verify(check, times(1)).flag();
-        verify(check).alert("jumping");
+        verify(check, times(1)).flag(anyString());
+        verify(check, never()).alert(anyString());
+        verify(check).flag("jumping");
     }
 
     @Test
@@ -124,7 +126,7 @@ class InventoryDTest {
 
         completePrediction();
 
-        verify(check, never()).flag();
+        verify(check, never()).flag(anyString());
         verify(check, never()).closeInventory();
         verify(check, never()).alert(anyString());
         verify(check, times(1)).reward();
@@ -137,7 +139,7 @@ class InventoryDTest {
 
         completePrediction();
 
-        verify(check, never()).flag();
+        verify(check, never()).flag(anyString());
         verify(check, never()).closeInventory();
         verify(check, never()).alert(anyString());
     }
@@ -150,8 +152,9 @@ class InventoryDTest {
 
         completePrediction();
 
-        verify(check, times(1)).flag();
-        verify(check).alert("moving inVehicle");
+        verify(check, times(1)).flag(anyString());
+        verify(check, never()).alert(anyString());
+        verify(check).flag("moving inVehicle");
         verify(check).closeInventory();
     }
 
@@ -162,11 +165,12 @@ class InventoryDTest {
         vehicleData.pendingJumps.add(mock(ac.grim.grimac.utils.data.IntToObjectPair.class));
 
         completePrediction();
-        verify(check, never()).flag();
+        verify(check, never()).flag(anyString());
 
         player.hasInventoryOpen = true;
         completePrediction();
-        verify(check, times(1)).flag();
-        verify(check).alert("jumping inVehicle");
+        verify(check, times(1)).flag(anyString());
+        verify(check, never()).alert(anyString());
+        verify(check).flag("jumping inVehicle");
     }
 }
